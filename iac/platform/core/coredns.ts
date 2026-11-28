@@ -1,6 +1,6 @@
 import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
-import { appAccess } from "../../library/app-access";
+import { agentApiServiceNames, appAccess } from "../../library/app-access";
 
 export function configureCoreDnsCustom(dependencies: pulumi.Resource[] = []) {
   // K3s owns the Deployment; reserve observed DNS memory without taking over its pod template.
@@ -30,6 +30,7 @@ export function configureCoreDnsCustom(dependencies: pulumi.Resource[] = []) {
       // Exact names keep DNS-01 challenges on public DNS while pods follow the app's listener policy.
       "rewrite.override": [
         ...appAccess.clusterDnsRewrites,
+        ...agentApiServiceNames.map(service => `rewrite stop name ${service}.gdario.dev ${service}.agent-sidekicks.svc.cluster.local`),
         "rewrite stop name pulp-ci.gdario.dev pulp.selfhosted.svc.cluster.local",
         "",
       ].join("\n"),
