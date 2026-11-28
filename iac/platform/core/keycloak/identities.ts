@@ -153,10 +153,25 @@ export function configureKeycloakIdentities(foundation: ReturnType<typeof config
     realmId: realm.id, clientId: operationsClient.id, name: "hitl-audience",
     includedCustomAudience: "hitl-auth-server", addToAccessToken: true, addToIdToken: false,
   }, opts);
+  const serviceOperations = Object.values(agentIdentities).flatMap(agent => {
+    if (!agent.operations) return [];
+    const { clientId, clientSecret } = agent.operations;
+    const client = new keycloak.openid.Client(clientId, {
+      realmId: realm.id, clientId, enabled: true, accessType: "CONFIDENTIAL", clientSecret,
+      standardFlowEnabled: false, directAccessGrantsEnabled: false, implicitFlowEnabled: false,
+      serviceAccountsEnabled: true, fullScopeAllowed: false, accessTokenLifespan: "300",
+    }, opts);
+    const audience = new keycloak.openid.AudienceProtocolMapper(`${clientId}-audience`, {
+      realmId: realm.id, clientId: client.id, name: "hitl-audience",
+      includedCustomAudience: "hitl-auth-server", addToAccessToken: true, addToIdToken: false,
+    }, opts);
+    return [{ agentName: agent.username, client, audience }];
+  });
   return {
     realm, google, users, groups, clients, agentUsers, humanSubjects,
     agentSubjects: Object.fromEntries(agentUsers.map(agent => [agent.name, agent.user.id])),
-    resources: [realm, profile, enrollment, denyEnrollment, google, ...users, ...administratorRoles, ...groups, ...memberships, ...agentUsers.flatMap(agent => [agent.user, agent.membership]), groupsScope, groupMapping, ...clients, ...clientScopes, operationsClient, operationsAudience],
+    agentOperationsSubjects: Object.fromEntries(serviceOperations.map(agent => [agent.agentName, agent.client.serviceAccountUserId])),
+    resources: [realm, profile, enrollment, denyEnrollment, google, ...users, ...administratorRoles, ...groups, ...memberships, ...agentUsers.flatMap(agent => [agent.user, agent.membership]), groupsScope, groupMapping, ...clients, ...clientScopes, operationsClient, operationsAudience, ...serviceOperations.flatMap(agent => [agent.client, agent.audience])],
     issuer: pulumi.interpolate`${foundation.url}/realms/${realm.realm}`,
     googleCallback: pulumi.interpolate`${foundation.url}/realms/${realm.realm}/broker/${google.alias}/endpoint`,
     accountUrl: pulumi.interpolate`${foundation.url}/realms/${realm.realm}/account/`,

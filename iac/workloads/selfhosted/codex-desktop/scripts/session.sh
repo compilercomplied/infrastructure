@@ -6,7 +6,7 @@ set -euo pipefail
 gnome-keyring-daemon --unlock --daemonize < /run/s6/container_environment/PASSWORD
 eval "$(gnome-keyring-daemon --start --components=secrets)"
 # s6 may strip the desktop environment; restore only agent login settings while preserving D-Bus.
-for variable in AGENT_IDENTITY_ISSUER AGENT_IDENTITY_ACCOUNT_URL AGENT_IDENTITY_INSTRUCTIONS AGENT_IDENTITY_USERNAME AGENT_IDENTITY_PASSWORD; do
+for variable in AGENT_IDENTITY_ISSUER AGENT_IDENTITY_ACCOUNT_URL AGENT_IDENTITY_INSTRUCTIONS AGENT_IDENTITY_USERNAME AGENT_IDENTITY_PASSWORD KEYCLOAK_CLIENT_ID KEYCLOAK_CLIENT_SECRET; do
   if [ -f "/run/s6/container_environment/$variable" ]; then
     export "$variable=$(cat "/run/s6/container_environment/$variable")"
   fi

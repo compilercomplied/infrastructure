@@ -38,6 +38,7 @@ const identities = configureKeycloakIdentities(infrastructure.keycloak, agentIde
 export const keycloakIssuer = identities.issuer;
 export const keycloakGoogleCallback = identities.googleCallback;
 export const keycloakAccountUrl = identities.accountUrl;
+export const keycloakAgentOperationsSubjects = identities.agentOperationsSubjects;
 
 configureForgejo({
   dario: identities.humanSubjects.gdario,
