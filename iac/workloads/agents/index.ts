@@ -23,6 +23,7 @@ export function configureAgentSidekicks(selfhosted: any, kvmDevicePlugin: k8s.ap
         secretName: name,
         dnsNames: [`${service}.gdario.dev`],
         issuerRef: { name: issuer.metadata.name, kind: "ClusterIssuer" },
+        usages: ["digital signature", "key encipherment", "server auth"],
         privateKey: { rotationPolicy: "Always" },
       },
     }, { dependsOn: [namespace, issuer] });

@@ -1,5 +1,6 @@
 import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
+import { agentApiServiceNames } from "../library/app-access";
 
 export function configureCertManager() {
     const config = new pulumi.Config("selfhosted");
@@ -29,6 +30,12 @@ export function configureCertManager() {
             ]
         },
     }, { dependsOn: namespace });
+
+    const dns01 = {
+        cloudflare: {
+            apiTokenSecretRef: { name: "cloudflare-api-token-secret", key: "api-token" },
+        },
+    };
 
     // Get the cert-manager-webhook deployment resource to wait for its physical readiness
     const webhookDeployment = certManagerChart.getResource("apps/v1/Deployment", "cert-manager/cert-manager-webhook");
@@ -60,15 +67,13 @@ export function configureCertManager() {
                 },
                 solvers: [
                     {
-                        dns01: {
-                            cloudflare: {
-                                apiTokenSecretRef: {
-                                    name: "cloudflare-api-token-secret",
-                                    key: "api-token",
-                                },
-                            },
-                        },
+                        selector: { dnsNames: agentApiServiceNames.map(service => `${service}.gdario.dev`) },
+                        // The controller's DNS view misses TXT records visible to public resolvers.
+                        // Give the records time to propagate before Let's Encrypt checks them.
+                        waitInsteadOfSelfCheck: "2m",
+                        dns01,
                     },
+                    { dns01 },
                 ],
             },
         },
