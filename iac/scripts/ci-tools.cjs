@@ -35,4 +35,15 @@ const androidArchives = [
   }
 ];
 
-module.exports = { pulumiVersion: "3.228.0", forgejoVersion, forgejoAssets, androidArchives };
+// Digests come from the signed Ubuntu 26.04 resolute/main package index.
+const ubuntuPackages = [
+  ["libicu78_78.2-2ubuntu1_amd64.deb", "c8b97930f9e365d6d00978144b468ac8397ef07d2fb2c453869f05fc3a98c4ca"],
+  ["icu-devtools_78.2-2ubuntu1_amd64.deb", "42b813715907215cbd85df690aabc0777e77b9f73cd8868cc3d4b02ffa1f82d3"],
+  ["libicu-dev_78.2-2ubuntu1_amd64.deb", "335d24663b21e07b3850565d70d173399cf8b9bb59ad3be17bd5c98e9fadce0a"],
+].map(([file, sha256]) => ({
+  path: `ubuntu/26.04/icu/${file}`,
+  url: `https://snapshot.ubuntu.com/ubuntu/20260430T000000Z/pool/main/i/icu/${file}`,
+  sha256,
+}));
+
+module.exports = { pulumiVersion: "3.228.0", forgejoVersion, forgejoAssets, androidArchives, ubuntuPackages };

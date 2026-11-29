@@ -102,7 +102,7 @@ for chart in manifest["charts"]:
     mirror(f"helm/{name}/{version}/{filename}", url, entry["digest"])
     store(metadata_path, yaml.safe_dump({"apiVersion": "v1", "entries": {name: [entry]}}).encode())
 
-for archive in manifest["androidArchives"]:
+for archive in manifest["androidArchives"] + manifest["ubuntuPackages"]:
     mirror(archive["path"], archive["url"], archive["sha256"])
 
 # Publish only after every archive verifies, retaining older pins for rollbacks and in-flight jobs.
