@@ -9,6 +9,7 @@ export function configureRepositories(host: pulumi.Input<string>, users: Managed
     createRepo({ name: "homelab-iac" }),
     createRepo({ name: "mood-tracker", isPublic: false }),
     createRepo({ name: "game-launcher", isPublic: false }),
+    createRepo({ name: "resume-builder", isPublic: false, requiredStatusChecks: [] }),
     createRepo({ name: "repo-template" }),
     createRepo({ name: "forgejo-workflow-templates", isPublic: true, requiredStatusChecks: [] }),
     createRepo({ name: "tandoor-mcp" }),
