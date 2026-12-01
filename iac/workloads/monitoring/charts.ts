@@ -8,7 +8,7 @@ export const monitoringCharts = {
   "alloy": {
     chart: "alloy",
     // renovate: datasource=helm depName=alloy registryUrl=https://grafana.github.io/helm-charts
-    version: "0.12.6",
+    version: "1.16.0",
     fetchOpts: { repo: "https://grafana.github.io/helm-charts" },
   },
   "loki": {
