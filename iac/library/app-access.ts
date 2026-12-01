@@ -23,18 +23,32 @@ export function loadAppAccess() {
   if (apps === null || typeof apps !== "object" || Array.isArray(apps)) {
     throw new Error("privateAccess:apps must map hostnames to public, private, or both");
   }
-  for (const [host, mode] of Object.entries(apps)) {
+  const modes: Record<string, AppAccessMode> = {};
+  const publicPosts: Record<string, readonly string[]> = {};
+  for (const [host, entry] of Object.entries(apps)) {
     if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host) || host.length > 253) {
       throw new Error(`Invalid hostname in privateAccess:apps: ${host}`);
     }
-    if (!["public", "private", "both"].includes(mode as string)) {
+    let mode: unknown = entry;
+    if (entry !== null && typeof entry === "object" && !Array.isArray(entry)) {
+      const { mode: scopedMode, publicPostPaths, ...unknownSettings } = entry as Record<string, unknown>;
+      if (scopedMode !== "private" || Object.keys(unknownSettings).length ||
+        !Array.isArray(publicPostPaths) || publicPostPaths.length === 0 ||
+        publicPostPaths.some(path => typeof path !== "string" || !/^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/.test(path)) ||
+        new Set(publicPostPaths).size !== publicPostPaths.length) {
+        throw new Error(`Invalid scoped public POST configuration for ${host}`);
+      }
+      mode = scopedMode;
+      publicPosts[host] = publicPostPaths;
+    }
+    if (mode !== "public" && mode !== "private" && mode !== "both") {
       throw new Error(`Invalid access mode for ${host}: expected public, private, or both`);
     }
     if (mode !== "public" && !enabled) {
       throw new Error(`${host} requires privateAccess:enabled`);
     }
+    modes[host] = mode;
   }
-  const modes = apps as Record<string, AppAccessMode>;
   const hosts = Object.keys(modes).sort();
   return {
     enabled,
@@ -44,6 +58,7 @@ export function loadAppAccess() {
       `rewrite stop name ${host} ${modes[host] === "public" ? publicIngressService : privateIngressService}`
     ),
     entryPoints: (host: string) => listeners[modes[host] ?? "public"],
+    publicPostPaths: (host: string): readonly string[] => publicPosts[host] ?? [],
   };
 }
 

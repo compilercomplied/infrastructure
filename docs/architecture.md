@@ -27,7 +27,9 @@ an application's need to reach one database does not justify access to its peers
 Application exposure is declared once in `privateAccess:apps` as `public`,
 `private`, or `both`. The shared [access policy](../iac/library/app-access.ts)
 is loaded once to keep ingress listeners, cluster DNS, and Tailscale split DNS
-aligned. Enabling private access provisions its listener, approves the connector
+aligned. A private entry can explicitly allow exact `publicPostPaths` for a
+server-to-server integration while keeping browser sign-in on the tailnet.
+Enabling private access provisions its listener, approves the connector
 routes, and publishes split DNS together. Cluster clients reach private apps
 through the internal private listener, retaining the same hostname and TLS
 identity without requiring Tailscale inside each pod.
