@@ -48,6 +48,11 @@ export function configureCodexDesktop(operator: ReturnType<typeof configureTails
     metadata: { name: `${name}-scripts`, namespace: namespace.metadata.name },
     data: files,
   });
+  const dockerImage = "docker:29.10.1-dind";
+  const dockerSocket = "unix:///run/codex-docker/docker.sock";
+  const desktopGid = 1000;
+  const dockerClientMount = { name: "docker-client", mountPath: "/opt/docker-client" };
+  const dockerSocketMount = { name: "docker-socket", mountPath: "/run/codex-docker" };
   const app = new SelfhostedApp(name, {
     namespace: namespace.metadata.name,
     image: "lscr.io/linuxserver/webtop:ubuntu-xfce@sha256:14fa1ceb750d4bf9e0880cb7e7b6a535f6f9210762a59ff992ef17e3375d48c0",
@@ -71,7 +76,7 @@ export function configureCodexDesktop(operator: ReturnType<typeof configureTails
     settings: {
       config: {
         ...agent.config,
-        PUID: "1000", PGID: "1000", TZ: "Europe/Madrid",
+        PUID: "1000", PGID: String(desktopGid), TZ: "Europe/Madrid",
         CUSTOM_USER: "gdario", TITLE: "Codex desktop",
         // X11 avoids the preview app's experimental native Wayland path.
         PIXELFLUX_WAYLAND: "false",
@@ -79,7 +84,38 @@ export function configureCodexDesktop(operator: ReturnType<typeof configureTails
       secrets: { ...agent.secrets, PASSWORD: config.requireSecret("desktopPassword") },
     },
     volumes: [{ name: "home", mountPath: "/config", size: "30Gi", enableBackup: false }],
+    initContainers: [{
+      name: "docker-client",
+      image: dockerImage,
+      command: ["/bin/sh", "-ec"],
+      args: [`install -m 0755 /usr/local/bin/docker /opt/docker-client/docker
+        mkdir -p /opt/docker-client/cli-plugins
+        install -m 0755 /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-compose /opt/docker-client/cli-plugins/`],
+      securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
+      resources: { requests: { cpu: "25m", memory: "32Mi" }, limits: { memory: "64Mi" } },
+      volumeMounts: [dockerClientMount],
+    }],
+    additionalContainers: [{
+      name: "dind",
+      image: dockerImage,
+      // Passing dockerd explicitly prevents the image entrypoint from adding a TCP listener.
+      args: ["dockerd", `--host=${dockerSocket}`, `--group=${desktopGid}`],
+      securityContext: { privileged: true },
+      resources: {
+        requests: { cpu: "250m", memory: "512Mi", "ephemeral-storage": "2Gi" },
+        limits: { cpu: "3", memory: "4Gi", "ephemeral-storage": "12Gi" },
+      },
+      volumeMounts: [
+        dockerSocketMount,
+        { name: "docker-data", mountPath: "/var/lib/docker" },
+        // Share bind-mount paths without giving the engine the desktop's home directory.
+        { name: "home", subPath: "workspaces", mountPath: "/config/workspaces" },
+      ],
+    }],
     additionalVolumes: [
+      { name: "docker-client", emptyDir: {} },
+      { name: "docker-socket", emptyDir: {} },
+      { name: "docker-data", emptyDir: { sizeLimit: "10Gi" } },
       { name: "scripts", configMap: { name: scripts.metadata.name, defaultMode: 0o755 } },
       { name: "init", configMap: { name: scripts.metadata.name, defaultMode: 0o755, items: [{ key: "init.sh", path: "init.sh" }] } },
       { name: "shm", emptyDir: { medium: "Memory", sizeLimit: "1Gi" } },
@@ -92,6 +128,8 @@ export function configureCodexDesktop(operator: ReturnType<typeof configureTails
       ] } },
     ],
     additionalVolumeMounts: [
+      { ...dockerClientMount, readOnly: true },
+      { ...dockerSocketMount, readOnly: true },
       { name: "scripts", mountPath: "/opt/codex-desktop", readOnly: true },
       { name: "init", mountPath: "/custom-cont-init.d", readOnly: true },
       { name: "shm", mountPath: "/dev/shm" },

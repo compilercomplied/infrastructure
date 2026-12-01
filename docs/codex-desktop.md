@@ -19,3 +19,13 @@ because the desktop installs vendor packages at startup.
 Maintenance can interrupt active Codex turns because it does not wait for agent
 inactivity. Restarting Codex alone cannot refresh libraries already loaded by
 other desktop processes.
+
+The [dedicated Docker daemon](../iac/workloads/selfhosted/codex-desktop/index.ts)
+runs in a privileged sidecar and shares the node's kernel. The group-owned Unix
+socket limits who can connect to the Docker API. Clients with socket access
+control a privileged daemon with access to node devices. The sidecar mounts
+only the workspace directory from the desktop's home volume.
+
+Use `/config/workspaces` for Docker and Compose host bind mounts. Build contexts
+can be sent from any readable directory. Pod replacement clears images,
+containers, and Docker-managed volumes.

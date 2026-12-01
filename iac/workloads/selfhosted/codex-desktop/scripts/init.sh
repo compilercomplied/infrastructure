@@ -27,6 +27,12 @@ apt-get "${apt_options[@]}" install -y --no-install-recommends "$package" gnome-
 ln -sf /usr/lib/chatgpt/resources/codex /usr/local/bin/codex
 rm -rf /var/lib/apt/lists/*
 
+# Login shells and the desktop app can use the default Docker socket without environment setup.
+ln -sfn /run/codex-docker/docker.sock /var/run/docker.sock
+ln -sfn /opt/docker-client/docker /usr/local/bin/docker
+mkdir -p /usr/local/libexec/docker/cli-plugins
+ln -sfn /opt/docker-client/cli-plugins/docker-buildx /opt/docker-client/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/
+
 # Keep login in the visible desktop; its browser can receive the app's localhost OAuth callback.
 mkdir -p /config/.config/autostart /config/workspaces
 chown abc:abc /config/.cache
