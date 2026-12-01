@@ -61,10 +61,10 @@ export function configureKeycloakIdentities(foundation: ReturnType<typeof config
     storeToken: false, syncMode: "FORCE", firstBrokerLoginFlowAlias: enrollment.alias,
   }, { ...opts, dependsOn: [denyEnrollment] });
   const groupDefinitions = [
-    { name: "hermes-users", members: ["gdario", "Andrea"] },
+    { name: "hermes-users", members: ["gdario", "Andrea", agentIdentities.hermes.username, agentIdentities.codex.username, agentIdentities.openclaw.username] },
     { name: "grafana-admins", members: ["gdario"] },
     { name: "excalidash-admins", members: ["gdario"] },
-    { name: homeAssistantGroups.users, members: ["gdario", "Andrea"] },
+    { name: homeAssistantGroups.users, members: ["gdario", "Andrea", agentIdentities.openclaw.username] },
     { name: homeAssistantGroups.admins, members: ["gdario"] },
   ];
   const groups = groupDefinitions.map(group => new keycloak.Group(`homelab-${group.name}`, {
@@ -111,7 +111,7 @@ export function configureKeycloakIdentities(foundation: ReturnType<typeof config
     }, { ...opts, dependsOn: [profile] });
     const membership = new keycloak.UserGroups(`homelab-${agent.username}-groups`, {
       realmId: realm.id, userId: user.id, exhaustive: true,
-      groupIds: groups.filter((_, index) => groupDefinitions[index].name === "hermes-users" && [agentIdentities.hermes.username, agentIdentities.codex.username, agentIdentities.openclaw.username].includes(agent.username)).map(group => group.id),
+      groupIds: groups.filter((_, index) => groupDefinitions[index].members.includes(agent.username)).map(group => group.id),
     }, opts);
     return { name: agent.username, user, membership };
   });
