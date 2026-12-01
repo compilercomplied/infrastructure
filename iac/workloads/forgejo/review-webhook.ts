@@ -38,9 +38,13 @@ function normalizedEvents(events: string[]): string[] {
 // svalabs/forgejo 1.7.0 only exposes repository_webhook (repository_id is required).
 // Adoption must never recreate the live organization hook or change its HMAC secret.
 class OrganizationWebhookProvider implements pulumi.dynamic.ResourceProvider {
+  private allowedDestination(url: string): boolean {
+    return url === "http://orchestrator-api.agent-dev-environment.svc.cluster.local/webhooks/forgejo" ||
+      url === "http://signal-router.signal-router.svc.cluster.local/webhooks/forgejo";
+  }
   private async call(inputs: HookInputs, method: "GET" | "PATCH", suffix: string, body?: unknown): Promise<Hook | Hook[]> {
     if (inputs.host !== "https://git.gdario.dev" || inputs.organization !== "home" ||
-        inputs.destination !== "http://orchestrator-api.agent-dev-environment.svc.cluster.local/webhooks/forgejo" ||
+        !this.allowedDestination(inputs.destination) ||
         inputs.secret.length < 32) {
       throw new Error("Invalid managed review webhook boundary");
     }
@@ -59,7 +63,7 @@ class OrganizationWebhookProvider implements pulumi.dynamic.ResourceProvider {
     for (let page = 1; page <= 100; page++) {
       const batch = await this.call(inputs, "GET", `?limit=50&page=${page}`);
       if (!Array.isArray(batch)) throw new Error("Organization webhook listing unavailable");
-      matches.push(...batch.filter(hook => hook.config.url === inputs.destination));
+      matches.push(...batch.filter(hook => this.allowedDestination(hook.config.url)));
       if (batch.length < 50) break;
       if (page === 100) throw new Error("Organization hook pagination bound exceeded");
     }
@@ -67,7 +71,7 @@ class OrganizationWebhookProvider implements pulumi.dynamic.ResourceProvider {
       throw new Error("Expected exactly the existing home/1 review hook; refusing missing, duplicate or substituted adoption");
     }
     const hook = await this.call(inputs, "GET", "/1") as Hook;
-    if (hook.id !== 1 || hook.config.url !== inputs.destination || hook.type !== inputs.type) {
+    if (hook.id !== 1 || !this.allowedDestination(hook.config.url) || hook.type !== inputs.type) {
       throw new Error("Managed hook identity changed; refusing disruptive replacement");
     }
     return hook;
@@ -139,9 +143,18 @@ class OrganizationReviewWebhook extends pulumi.dynamic.Resource {
 export function configureReviewWebhook(apiToken: pulumi.Input<string>, dependencies: pulumi.Resource[]) {
   // This output includes the canonical explicit-secret-or-HMAC fallback from the reviewer stack.
   const reviewer = new pulumi.StackReference("forgejo-reviewer-stack", { name: "gdariodev/agent-dev-environment/prod" });
+  const direct = new pulumi.Config("forgejo").getBoolean("reviewWebhookDirect") ?? false;
+  const destination = direct
+    ? "http://orchestrator-api.agent-dev-environment.svc.cluster.local/webhooks/forgejo"
+    : new pulumi.StackReference("forgejo-review-router-stack", { name: "gdariodev/signal-router/prod" })
+      .requireOutput("organizationWebhookIngressRevision").apply(revision => {
+        if (typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision)) {
+          throw new Error("Deploy the Signal Router with organization webhook support before moving the hook");
+        }
+        return "http://signal-router.signal-router.svc.cluster.local/webhooks/forgejo";
+      });
   return new OrganizationReviewWebhook("forgejo-home-review-webhook", {
-    host: forgejoIdentity.url, organization: "home",
-    destination: "http://orchestrator-api.agent-dev-environment.svc.cluster.local/webhooks/forgejo",
+    host: forgejoIdentity.url, organization: "home", destination,
     apiToken, secret: pulumi.secret(reviewer.requireOutput("reviewWebhookSecret")),
     active: true, type: "forgejo", contentType: "json",
     events: ["pull_request_comment", "pull_request", "pull_request_sync", "pull_request_review",
