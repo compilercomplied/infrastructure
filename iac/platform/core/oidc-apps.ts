@@ -10,6 +10,7 @@ import { windshiftIdentity } from "../../workloads/selfhosted/windshift/identity
 import { outlineIdentity } from "../../workloads/selfhosted/outline/identity";
 import { excalidashIdentity } from "../../workloads/selfhosted/excalidash/identity";
 import { doopIdentity } from "../../workloads/selfhosted/doop/identity";
+import { homeAssistantIdentity } from "../../workloads/selfhosted/home-assistant/identity";
 
 import { pulpIdentity } from "../../workloads/selfhosted/pulp/identity";
 
@@ -26,6 +27,7 @@ export const oidcApps: readonly OidcAppRegistration[] = [
   excalidashIdentity,
   doopIdentity,
   pulpIdentity,
+  homeAssistantIdentity,
 ];
 
 export function validateOidcApps(): void {

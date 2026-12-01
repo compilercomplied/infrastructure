@@ -4,6 +4,7 @@ import { createAgentIdentities } from "../../../library/agent-identity";
 import { oidcApps } from "../oidc-apps";
 import { oidcClientSecret } from "../../../library/oidc-app";
 import { getAuthorizedUsers } from "../../../workloads/selfhosted/users";
+import { homeAssistantGroups } from "../../../workloads/selfhosted/home-assistant/identity";
 import { configureKeycloak } from "./index";
 
 export const keycloakRealmName = "homelab";
@@ -63,6 +64,8 @@ export function configureKeycloakIdentities(foundation: ReturnType<typeof config
     { name: "hermes-users", members: ["gdario", "Andrea"] },
     { name: "grafana-admins", members: ["gdario"] },
     { name: "excalidash-admins", members: ["gdario"] },
+    { name: homeAssistantGroups.users, members: ["gdario", "Andrea"] },
+    { name: homeAssistantGroups.admins, members: ["gdario"] },
   ];
   const groups = groupDefinitions.map(group => new keycloak.Group(`homelab-${group.name}`, {
     realmId: realm.id, name: group.name,

@@ -15,6 +15,7 @@ import { configureNamespaceSecurity } from "./security";
 import { configureCoreDnsCustom } from "../../platform/core/coredns";
 import { configureCloudflared } from "./cloudflared";
 import { configureNtfy } from "./ntfy";
+import { configureHomeAssistant } from "./home-assistant";
 
 export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.core.v1.Service) {
   const namespace = new k8s.core.v1.Namespace("selfhosted", {
@@ -32,6 +33,7 @@ export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.
   const grimmory = configureGrimmory(namespaceName, mariadb, [postgres]);
   const outline = configureOutline(namespaceName, [postgres]);
   const ntfy = configureNtfy(namespaceName);
+  const homeAssistant = configureHomeAssistant(namespaceName);
   const anchor = configureAnchor(namespaceName, [postgres]);
   const windshift = configureWindshift(namespaceName);
   const excalidash = configureExcaliDash(namespaceName, [postgres]);
@@ -56,7 +58,7 @@ export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.
 
   const security = configureNamespaceSecurity({
     namespace: namespaceName,
-    dependencies: [postgres, tandoor.deployment, linkwarden.deployment, grimmory.deployment, outline.outline.deployment, ntfy.deployment, anchor.deployment, windshift.deployment, excalidash.deployment, doop.deployment, pulp.deployment],
+    dependencies: [postgres, tandoor.deployment, linkwarden.deployment, grimmory.deployment, outline.outline.deployment, ntfy.deployment, homeAssistant.deployment, anchor.deployment, windshift.deployment, excalidash.deployment, doop.deployment, pulp.deployment],
     namePrefix: "selfhosted-",
     aliases: {
       defaultDeny: [{ name: "default-deny-ingress" }],
@@ -79,6 +81,7 @@ export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.
     grimmory,
     outline,
     ntfy,
+    homeAssistant,
     anchor,
     windshift,
     excalidash,

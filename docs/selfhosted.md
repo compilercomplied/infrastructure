@@ -19,6 +19,14 @@ from the homelab.
 See [identity constraints](keycloak.md), [Doop](doop.md), [Pulp](pulp.md), and
 [Codex desktop recovery](codex-desktop.md) for application-specific limitations.
 
+On a fresh Home Assistant volume, complete owner setup with the Keycloak username
+`gdario`. The [OIDC configuration](../iac/workloads/selfhosted/home-assistant/index.ts)
+links by exact username and requires an existing Home Assistant account. Create
+additional local accounts only for approved Keycloak users before they sign in.
+If you restore a configuration from outside this deployment, merge in its
+`auth_oidc` settings before serving traffic. Readiness depends on the integration
+loading so a restore cannot silently fall back to local login.
+
 ## Container compatibility
 
 Changing shared users, capabilities or filesystem permissions can break startup

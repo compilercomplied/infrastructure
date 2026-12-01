@@ -133,6 +133,7 @@ config:
     draw.gdario.dev: private
     git.gdario.dev: private
     grimmory.gdario.dev: private
+    home-assistant.gdario.dev: private
     hermes-api.gdario.dev: private
     hermes.gdario.dev: private
     linkwarden.gdario.dev: private
