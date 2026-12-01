@@ -21,6 +21,7 @@ google_assistant:
     light.dario_s_office_dario_s_ceiling_light:
       expose: true
 `;
+const googleAssistantPackageKey = "google-assistant.yaml";
 
 export function configureHomeAssistant(namespace: pulumi.Input<string>) {
   const config = new k8s.core.v1.ConfigMap(`${name}-config-template`, {
@@ -61,7 +62,7 @@ auth_oidc:
   });
   const packages = new k8s.core.v1.ConfigMap(`${name}-packages`, {
     metadata: { name: `${name}-packages`, namespace },
-    data: { "google-assistant.yaml": googleAssistantConfig },
+    data: { [googleAssistantPackageKey]: googleAssistantConfig },
   });
 
   const app = new SelfhostedApp(name, {
@@ -84,7 +85,15 @@ auth_oidc:
     volumes: [
       { name: "config", mountPath: "/config", size: "10Gi" },
       { name: "config-template", configMap: { name: config.metadata.name } },
-      { name: "packages", mountPath: packagesPath, configMap: { name: packages.metadata.name } },
+      {
+        name: "packages",
+        mountPath: packagesPath,
+        configMap: {
+          name: packages.metadata.name,
+          // Home Assistant derives its package slug from the mounted filename.
+          items: [{ key: googleAssistantPackageKey, path: "google_assistant.yaml" }],
+        },
+      },
       { name: "oidc-integration", mountPath: "/config/custom_components/auth_oidc", isEphemeral: true },
     ],
     initContainers: [{

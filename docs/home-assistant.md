@@ -10,10 +10,11 @@ If the file already declares `google_assistant:`, reconcile that configuration
 with the managed package before enabling the package. If the core settings have
 no `packages` entry, add
 `packages: !include_dir_named /config-packages` there. For an existing inline
-package mapping, add `google-assistant: !include /config-packages/google-assistant.yaml`
+package mapping, add `google_assistant: !include /config-packages/google_assistant.yaml`
 to that mapping. For an existing `!include_dir_named` package directory, add a
-symlink in that directory named `google-assistant.yaml` pointing to
-`/config-packages/google-assistant.yaml`. Preserve the existing package entries.
+symlink in that directory named `google_assistant.yaml` pointing to
+`/config-packages/google_assistant.yaml`. Preserve the existing package entries.
 Validate the resulting configuration with Home Assistant's configuration check
-before restarting. Remove any manual file include or symlink before rolling back
-the package mount.
+before restarting. Before changing or rolling back the package mount, remove
+the manual file include or symlink to avoid referencing a missing target. Restore
+the reference after the target is available.
