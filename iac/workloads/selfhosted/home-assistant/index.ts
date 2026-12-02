@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
 import { appAccess } from "../../../library/app-access";
@@ -11,17 +10,6 @@ const image = "homeassistant/home-assistant:latest";
 const port = 8123;
 const oidcRelease = "https://github.com/christiaangoossens/hass-oidc-auth/releases/download/v1.3.0/hass-oidc-auth.zip";
 const oidcChecksum = "ff987029cf5888bb922ba3374e758aa44824d28944a5b4e5a1515965e7dddccb";
-const packagesPath = "/config-packages";
-const packageInclude = `  packages: !include_dir_named ${packagesPath}`;
-const googleAssistantConfig = `
-google_assistant:
-  project_id: gdario-home-assistant-261201
-  expose_by_default: false
-  entity_config:
-    light.dario_s_office_dario_s_ceiling_light:
-      expose: true
-`;
-const googleAssistantPackageKey = "google-assistant.yaml";
 
 export function configureHomeAssistant(namespace: pulumi.Input<string>) {
   const config = new k8s.core.v1.ConfigMap(`${name}-config-template`, {
@@ -60,21 +48,12 @@ auth_oidc:
 `,
     },
   });
-  const packages = new k8s.core.v1.ConfigMap(`${name}-packages`, {
-    metadata: { name: `${name}-packages`, namespace },
-    data: { [googleAssistantPackageKey]: googleAssistantConfig },
-  });
 
   const app = new SelfhostedApp(name, {
     namespace,
     image,
     imagePullPolicy: "Always",
     strategy: { type: "Recreate" },
-    podAnnotations: {
-      "homelab.gdario.dev/google-assistant-config-checksum": createHash("sha256")
-        .update(googleAssistantConfig)
-        .digest("hex"),
-    },
     endpoints: [{
       name: "http",
       servicePort: 80,
@@ -85,15 +64,6 @@ auth_oidc:
     volumes: [
       { name: "config", mountPath: "/config", size: "10Gi" },
       { name: "config-template", configMap: { name: config.metadata.name } },
-      {
-        name: "packages",
-        mountPath: packagesPath,
-        configMap: {
-          name: packages.metadata.name,
-          // Home Assistant derives its package slug from the mounted filename.
-          items: [{ key: googleAssistantPackageKey, path: "google_assistant.yaml" }],
-        },
-      },
       { name: "oidc-integration", mountPath: "/config/custom_components/auth_oidc", isEphemeral: true },
     ],
     initContainers: [{
@@ -121,56 +91,6 @@ if [ ! -e /config/configuration.yaml ]; then
   touch /config/scripts.yaml /config/scenes.yaml
   cp /config-template/configuration.yaml /config/configuration.yaml.tmp
   mv /config/configuration.yaml.tmp /config/configuration.yaml
-fi
-
-# A missing packages directory is empty, so reverting the mount keeps existing installs bootable.
-package_mode=$(python3 - /config/configuration.yaml '${packagesPath}' 2>/dev/null <<'PY'
-from pathlib import Path
-import sys
-
-from yaml import SafeLoader, compose, parse
-from yaml.events import DocumentEndEvent
-from yaml.nodes import MappingNode, ScalarNode
-
-
-def get_entry(node, name):
-    if isinstance(node, MappingNode):
-        return next((value for key, value in node.value if key.value == name), None)
-
-
-text = Path(sys.argv[1]).read_text()
-root = compose(text, Loader=SafeLoader)
-core = get_entry(root, "homeassistant")
-packages = get_entry(core, "packages")
-existing_google_assistant = get_entry(root, "google_assistant")
-plain_mapping = (
-    isinstance(root, MappingNode)
-    and not root.flow_style
-    and root.start_mark.column == 0
-    and all(key.tag != "tag:yaml.org,2002:merge" for key, _ in root.value)
-)
-closed_document = any(isinstance(event, DocumentEndEvent) and event.explicit for event in parse(text, Loader=SafeLoader))
-if core is None and existing_google_assistant is None and (root is None or plain_mapping) and not closed_document:
-    print("append")
-elif isinstance(packages, ScalarNode) and packages.tag == "!include_dir_named" and packages.value == sys.argv[2]:
-    print("managed")
-else:
-    print("manual")
-PY
-) || package_mode=manual
-if [ "$package_mode" = append ]; then
-  if cp -p /config/configuration.yaml /config/configuration.yaml.tmp &&
-    printf '\\n%s\\n' 'homeassistant:' '${packageInclude}' >> /config/configuration.yaml.tmp &&
-    python3 -c 'from pathlib import Path; import sys; from yaml import SafeLoader, compose; compose(Path(sys.argv[1]).read_text(), Loader=SafeLoader)' /config/configuration.yaml.tmp 2>/dev/null &&
-    mv /config/configuration.yaml.tmp /config/configuration.yaml; then
-    package_mode=managed
-  else
-    rm -f /config/configuration.yaml.tmp || true
-    package_mode=manual
-  fi
-fi
-if [ "$package_mode" = manual ]; then
-  printf '%s\\n' 'Preserved existing Home Assistant settings. Follow docs/home-assistant.md to merge the managed package.' >&2
 fi
 `],
       env: [
