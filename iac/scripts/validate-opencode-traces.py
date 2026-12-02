@@ -1,5 +1,6 @@
 """Check the deployed Alloy and Tempo configurations with synthetic OTLP data."""
 from pathlib import Path
+import re
 import subprocess
 import uuid
 
@@ -74,6 +75,11 @@ def docker(*args, **kwargs):
 
 
 def main():
+    tempo = MONITORING / "tempo"
+    image = re.search(r'\bimage:\s*"(docker\.io/grafana/tempo:[^"]+)"', (tempo / "index.ts").read_text())
+    if not image:
+        raise ValueError("Could not find the deployed Tempo image in tempo/index.ts")
+
     network = "opencode-traces-" + uuid.uuid4().hex[:12]
     containers = []
 
@@ -88,7 +94,7 @@ def main():
 
     docker("network", "create", network, stdout=subprocess.DEVNULL)
     try:
-        start("tempo", MONITORING / "tempo/tempo.yaml", "grafana/tempo:2.8.4",
+        start("tempo", tempo / "tempo.yaml", image[1],
               "-config.file={config}", options=("--user", "10001:10001", "--tmpfs", "/var/tempo:uid=10001,gid=10001"))
         start("alloy", MONITORING / "alloy/opencode.alloy", "grafana/alloy:v1.7.5",
               "run", "--server.http.listen-addr=0.0.0.0:12345", "{config}")

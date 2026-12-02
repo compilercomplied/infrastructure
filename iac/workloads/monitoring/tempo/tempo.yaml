@@ -1,3 +1,4 @@
+target: all
 server:
   http_listen_port: 3200
 distributor:
@@ -6,15 +7,22 @@ distributor:
       protocols:
         http:
           endpoint: 0.0.0.0:4318
-ingester:
+live_store:
+  wal:
+    # Replay pending 2.x ingester data from the retained volume at cutover.
+    path: /var/tempo/wal
   max_block_duration: 5m
-compactor:
+backend_worker:
   compaction:
     block_retention: 168h
 storage:
   trace:
     backend: local
+    block:
+      # Keep the existing write format rather than adopting the 3.1 default during the upgrade.
+      version: vParquet4
     wal:
-      path: /var/tempo/wal
+      # Keep the storage module's WAL separate from the live store's replay directory.
+      path: /var/tempo/storage-wal
     local:
       path: /var/tempo/blocks
