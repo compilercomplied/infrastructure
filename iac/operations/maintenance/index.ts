@@ -26,7 +26,7 @@ export function configureMaintenance() {
               restartPolicy: "OnFailure",
               containers: [{
                 name: "image-gc",
-                image: "alpine:3.24",
+                image: "alpine:3.25",
                 command: [
                   "nsenter", "-t", "1", "-m", "-u", "-i", "-n", "--",
                   "k3s", "crictl", "rmi", "--prune",
