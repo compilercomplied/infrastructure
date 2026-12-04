@@ -65,7 +65,7 @@ export function configureKeycloakIdentities(foundation: ReturnType<typeof config
     { name: "grafana-admins", members: ["gdario"] },
     { name: "excalidash-admins", members: ["gdario"] },
     { name: homeAssistantGroups.users, members: ["gdario", "Andrea", agentIdentities.openclaw.username] },
-    { name: homeAssistantGroups.admins, members: ["gdario"] },
+    { name: homeAssistantGroups.admins, members: ["gdario", agentIdentities.openclaw.username] },
   ];
   const groups = groupDefinitions.map(group => new keycloak.Group(`homelab-${group.name}`, {
     realmId: realm.id, name: group.name,
