@@ -13,7 +13,8 @@ export function configureForgejoRunner(
   dependencies: pulumi.Resource[] = []
 ) {
   const name = "forgejo-runner";
-  const runnerImage = "code.forgejo.org/forgejo/runner:13.3.0";
+  // Keep the request-key race fix until it is available in an upstream release.
+  const runnerImage = "git.gdario.dev/home/forgejo-runner:13.3.0-homelab.1";
   const dindImage = "docker:dind";
 
   // 1. ConfigMaps for Bootstrap script and configuration file

@@ -1,0 +1,468 @@
+diff --git a/internal/app/cmd/job_test.go b/internal/app/cmd/job_test.go
+index b93d813..c3dcaba 100644
+--- a/internal/app/cmd/job_test.go
++++ b/internal/app/cmd/job_test.go
+@@ -5,6 +5,7 @@ package cmd
+ 
+ import (
+ 	"context"
++	"google.golang.org/protobuf/proto"
+ 	"os"
+ 	"path/filepath"
+ 	"testing"
+@@ -48,9 +49,10 @@ server:
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -111,9 +113,10 @@ server:
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: nil, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -171,9 +174,10 @@ cache:
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -242,11 +246,14 @@ server:
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: nil, TasksVersion: int64(1)}), nil).Once().
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil).Once()
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -309,9 +316,10 @@ server:
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -374,11 +382,14 @@ server:
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: nil, TasksVersion: int64(1)}), nil).Once().
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil).Once()
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+diff --git a/internal/app/poll/poller.go b/internal/app/poll/poller.go
+index 7250e4a..f487736 100644
+--- a/internal/app/poll/poller.go
++++ b/internal/app/poll/poller.go
+@@ -170,13 +170,10 @@ func (p *poller) Shutdown(ctx context.Context) error {
+ 	}
+ }
+ 
+-func (p *poller) fetchTasks(ctx context.Context, client client.Client, tasksVersion *atomic.Int64, availableCapacity int64, requestKey gouuid.UUID) (taskSlice []*runnerv1.Task, reuseRequestKey bool) {
++func (p *poller) fetchTasks(ctx context.Context, runnerClient client.Client, tasksVersion *atomic.Int64, availableCapacity int64, requestKey gouuid.UUID) (taskSlice []*runnerv1.Task, reuseRequestKey bool) {
+ 	taskSlice = nil
+ 	reuseRequestKey = true // Default to reusing requestKey until we get a successful response
+ 
+-	cleanupRequestKey := client.SetRequestKey(requestKey)
+-	defer cleanupRequestKey()
+-
+ 	if availableCapacity == 0 {
+ 		return taskSlice, reuseRequestKey
+ 	}
+@@ -185,10 +182,12 @@ func (p *poller) fetchTasks(ctx context.Context, client client.Client, tasksVers
+ 	defer cancel()
+ 
+ 	v := tasksVersion.Load()
+-	resp, err := client.FetchTask(reqCtx, connect.NewRequest(&runnerv1.FetchTaskRequest{
++	req := connect.NewRequest(&runnerv1.FetchTaskRequest{
+ 		TasksVersion: tasksVersion.Load(),
+ 		TaskCapacity: &availableCapacity,
+-	}))
++	})
++	req.Header().Set(client.RequestKeyHeader, requestKey.String())
++	resp, err := runnerClient.FetchTask(reqCtx, req)
+ 	if errors.Is(err, context.DeadlineExceeded) {
+ 		log.Error("failed to fetch task: deadline exceeded; increase fetch_timeout if this error is persistent")
+ 		return taskSlice, reuseRequestKey
+diff --git a/internal/app/poll/poller_test.go b/internal/app/poll/poller_test.go
+index 9aba62c..e0ccbaa 100644
+--- a/internal/app/poll/poller_test.go
++++ b/internal/app/poll/poller_test.go
+@@ -41,7 +41,7 @@ func basicMockClient(t *testing.T) *mocks.MockClient {
+ 	mockClient := mocks.NewMockClient(t)
+ 	mockClient.On("FetchInterval").Return(time.Second).Maybe()
+ 	mockClient.On("Address").Return("").Maybe()
+-	mockClient.On("SetRequestKey", mock.Anything).Return(func() {}).Maybe()
++
+ 	return mockClient
+ }
+ 
+@@ -277,7 +277,7 @@ func TestPollerPoll(t *testing.T) {
+ 		mockClient := mocks.NewMockClient(t)
+ 		mockClient.On("FetchInterval").Return(1 * time.Second)
+ 		mockClient.On("Address").Return("https://client")
+-		mockClient.On("SetRequestKey", mock.Anything).Return(func() {})
++
+ 		mockRunner := mock_runner.NewMockRunner(t)
+ 		poller := New(pollingCtx, &config.Config{
+ 			Runner: config.Runner{
+@@ -467,11 +467,11 @@ func TestPollerPollMultipleClients(t *testing.T) {
+ 		mockClient1 := mocks.NewMockClient(t)
+ 		mockClient1.On("FetchInterval").Return(1 * time.Second)
+ 		mockClient1.On("Address").Return("https://client1")
+-		mockClient1.On("SetRequestKey", mock.Anything).Return(func() {})
++
+ 		mockClient2 := mocks.NewMockClient(t)
+ 		mockClient2.On("FetchInterval").Return(30 * time.Second)
+ 		mockClient2.On("Address").Return("https://client2")
+-		mockClient2.On("SetRequestKey", mock.Anything).Return(func() {})
++
+ 		mockRunner := mock_runner.NewMockRunner(t)
+ 		poller := New(pollingCtx, &config.Config{
+ 			Runner: config.Runner{
+@@ -657,7 +657,7 @@ func TestPollerPollRequestKey(t *testing.T) {
+ 		AdditionalTasks: nil,
+ 	})
+ 
+-	t.Run("each poll sets unique requestKey on client", func(t *testing.T) {
++	t.Run("each poll sets a unique request key on the request", func(t *testing.T) {
+ 		synctest.Test(t, func(t *testing.T) {
+ 			pollingCtx, cancel := context.WithCancel(t.Context())
+ 			defer cancel()
+@@ -667,23 +667,22 @@ func TestPollerPollRequestKey(t *testing.T) {
+ 			var requestKey2 gouuid.UUID
+ 
+ 			mockClient, mockRunner, poller := setup(t, pollingCtx)
+-			mockClient.On("FetchTask", mock.Anything, mock.Anything).Return(emptyResponse, nil)
+-			mockClient.On("SetRequestKey", mock.Anything).
++			mockClient.On("FetchTask", mock.Anything, mock.Anything).
+ 				Once().
+ 				Run(func(args mock.Arguments) {
+ 					requestKeyMutex.Lock()
+-					requestKey1 = args.Get(0).(gouuid.UUID)
++					requestKey1 = gouuid.MustParse(args.Get(1).(*connect.Request[runnerv1.FetchTaskRequest]).Header().Get(client.RequestKeyHeader))
+ 					requestKeyMutex.Unlock()
+ 				}).
+-				Return(func() {})
+-			mockClient.On("SetRequestKey", mock.Anything).
++				Return(emptyResponse, nil)
++			mockClient.On("FetchTask", mock.Anything, mock.Anything).
+ 				Once().
+ 				Run(func(args mock.Arguments) {
+ 					requestKeyMutex.Lock()
+-					requestKey2 = args.Get(0).(gouuid.UUID)
++					requestKey2 = gouuid.MustParse(args.Get(1).(*connect.Request[runnerv1.FetchTaskRequest]).Header().Get(client.RequestKeyHeader))
+ 					requestKeyMutex.Unlock()
+ 				}).
+-				Return(func() {})
++				Return(emptyResponse, nil)
+ 
+ 			go poller.Poll()
+ 			time.Sleep(1500 * time.Millisecond) // synctest delay to ensure two poll runs are complete
+@@ -710,23 +709,21 @@ func TestPollerPollRequestKey(t *testing.T) {
+ 
+ 			mockClient, mockRunner, poller := setup(t, pollingCtx)
+ 			mockClient.On("FetchTask", mock.Anything, mock.Anything).
+-				Return(nil, errors.New("some error"))
+-			mockClient.On("SetRequestKey", mock.Anything).
+ 				Once().
+ 				Run(func(args mock.Arguments) {
+ 					requestKeyMutex.Lock()
+-					requestKey1 = args.Get(0).(gouuid.UUID)
++					requestKey1 = gouuid.MustParse(args.Get(1).(*connect.Request[runnerv1.FetchTaskRequest]).Header().Get(client.RequestKeyHeader))
+ 					requestKeyMutex.Unlock()
+ 				}).
+-				Return(func() {})
+-			mockClient.On("SetRequestKey", mock.Anything).
++				Return(nil, errors.New("some error"))
++			mockClient.On("FetchTask", mock.Anything, mock.Anything).
+ 				Once().
+ 				Run(func(args mock.Arguments) {
+ 					requestKeyMutex.Lock()
+-					requestKey2 = args.Get(0).(gouuid.UUID)
++					requestKey2 = gouuid.MustParse(args.Get(1).(*connect.Request[runnerv1.FetchTaskRequest]).Header().Get(client.RequestKeyHeader))
+ 					requestKeyMutex.Unlock()
+ 				}).
+-				Return(func() {})
++				Return(nil, errors.New("some error"))
+ 
+ 			go poller.Poll()
+ 			time.Sleep(1500 * time.Millisecond) // synctest delay to ensure two poll runs are complete
+diff --git a/internal/app/poll/single.go b/internal/app/poll/single.go
+index 567e305..f4334cb 100644
+--- a/internal/app/poll/single.go
++++ b/internal/app/poll/single.go
+@@ -147,14 +147,13 @@ func (s *singleTaskPoller) Shutdown(ctx context.Context) error {
+ 	}
+ }
+ 
+-func (s *singleTaskPoller) fetchTask(ctx context.Context, client client.Client, requestKey gouuid.UUID) (task *runnerv1.Task, reuseRequestKey bool) {
+-	cleanupRequestKey := client.SetRequestKey(requestKey)
+-	defer cleanupRequestKey()
+-
++func (s *singleTaskPoller) fetchTask(ctx context.Context, runnerClient client.Client, requestKey gouuid.UUID) (task *runnerv1.Task, reuseRequestKey bool) {
+ 	reqCtx, cancel := context.WithTimeout(ctx, s.cfg.Runner.FetchTimeout)
+ 	defer cancel()
+ 
+-	resp, err := client.FetchTask(reqCtx, connect.NewRequest(&runnerv1.FetchTaskRequest{TasksVersion: 0}))
++	req := connect.NewRequest(&runnerv1.FetchTaskRequest{TasksVersion: 0})
++	req.Header().Set(client.RequestKeyHeader, requestKey.String())
++	resp, err := runnerClient.FetchTask(reqCtx, req)
+ 	if errors.Is(err, context.DeadlineExceeded) {
+ 		log.Error("failed to fetch task: deadline exceeded; increase fetch_timeout if this error is persistent")
+ 		return nil, true
+@@ -176,17 +175,16 @@ func (s *singleTaskPoller) fetchTask(ctx context.Context, client client.Client,
+ 	return resp.Msg.GetTask(), false
+ }
+ 
+-func (s *singleTaskPoller) fetchSingleTask(ctx context.Context, client client.Client, requestKey gouuid.UUID) (task *runnerv1.Task, reuseRequestKey bool) {
+-	cleanupRequestKey := client.SetRequestKey(requestKey)
+-	defer cleanupRequestKey()
+-
++func (s *singleTaskPoller) fetchSingleTask(ctx context.Context, runnerClient client.Client, requestKey gouuid.UUID) (task *runnerv1.Task, reuseRequestKey bool) {
+ 	reqCtx, cancel := context.WithTimeout(ctx, s.cfg.Runner.FetchTimeout)
+ 	defer cancel()
+ 
+-	resp, err := client.FetchSingleTask(reqCtx, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{
++	req := connect.NewRequest(&runnerv1.FetchSingleTaskRequest{
+ 		TasksVersion: 0,
+ 		Handle:       s.handle,
+-	}))
++	})
++	req.Header().Set(client.RequestKeyHeader, requestKey.String())
++	resp, err := runnerClient.FetchSingleTask(reqCtx, req)
+ 	if errors.Is(err, context.DeadlineExceeded) {
+ 		log.Trace("failed to fetch task: deadline exceeded")
+ 		return nil, true
+diff --git a/internal/app/poll/single_test.go b/internal/app/poll/single_test.go
+index 59d35fd..db04b08 100644
+--- a/internal/app/poll/single_test.go
++++ b/internal/app/poll/single_test.go
+@@ -4,6 +4,7 @@
+ package poll
+ 
+ import (
++	"google.golang.org/protobuf/proto"
+ 	"testing"
+ 	"time"
+ 
+@@ -22,9 +23,10 @@ func TestSingleTaskPoller_FetchesAvailableTask(t *testing.T) {
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -43,9 +45,10 @@ func TestSingleTaskPoller_ReturnsErrorWhenNoTaskReceived(t *testing.T) {
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: nil, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -61,11 +64,14 @@ func TestSingleTaskPoller_WaitsForAvailableTask(t *testing.T) {
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: nil, TasksVersion: int64(1)}), nil).Once().
+-		On("FetchTask", mock.Anything, connect.NewRequest(&runnerv1.FetchTaskRequest{})).
++		On("FetchTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchTaskRequest{})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil).Once()
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -86,9 +92,10 @@ func TestSingleTaskPoller_FetchesRequestedTask(t *testing.T) {
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -109,9 +116,10 @@ func TestSingleTaskPoller_ReturnsErrorWhenRequestedTaskNotReceived(t *testing.T)
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: nil, TasksVersion: int64(1)}), nil)
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+@@ -129,11 +137,14 @@ func TestSingleTaskPoller_WaitsForRequestedTask(t *testing.T) {
+ 	mockClient := mock_client.NewMockClient(t)
+ 	mockClient.
+ 		On("Address").Return("https://example.com/forgejo").
+-		On("SetRequestKey", mock.Anything).Return(func() {}).
+ 		On("FetchInterval").Return(time.Millisecond).
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: nil, TasksVersion: int64(1)}), nil).Once().
+-		On("FetchSingleTask", mock.Anything, connect.NewRequest(&runnerv1.FetchSingleTaskRequest{Handle: &handle})).
++		On("FetchSingleTask", mock.Anything, mock.MatchedBy(func(req *connect.Request[runnerv1.FetchSingleTaskRequest]) bool {
++			return proto.Equal(req.Msg, &runnerv1.FetchSingleTaskRequest{Handle: &handle})
++		})).
+ 		Return(connect.NewResponse(&runnerv1.FetchSingleTaskResponse{Task: &runnerv1.Task{}, TasksVersion: int64(1)}), nil).Once()
+ 
+ 	mockRunner := mock_runner.NewMockRunner(t)
+diff --git a/internal/app/run/runner_test.go b/internal/app/run/runner_test.go
+index 6bf0cb0..3495992 100644
+--- a/internal/app/run/runner_test.go
++++ b/internal/app/run/runner_test.go
+@@ -21,7 +21,6 @@ import (
+ 	"code.forgejo.org/forgejo/runner/v13/internal/pkg/report"
+ 	"code.forgejo.org/forgejo/runner/v13/testutils"
+ 	"connectrpc.com/connect"
+-	gouuid "github.com/google/uuid"
+ 	log "github.com/sirupsen/logrus"
+ 	"google.golang.org/protobuf/types/known/structpb"
+ 	"gotest.tools/v3/skip"
+@@ -97,11 +96,6 @@ func (m *forgejoClientMock) FetchInterval() time.Duration {
+ 	return time.Duration(args.Int(0))
+ }
+ 
+-func (m *forgejoClientMock) SetRequestKey(requestKey gouuid.UUID) func() {
+-	args := m.Called(requestKey)
+-	return args.Get(0).(func())
+-}
+-
+ func (m *forgejoClientMock) Ping(ctx context.Context, request *connect.Request[pingv1.PingRequest]) (*connect.Response[pingv1.PingResponse], error) {
+ 	args := m.Called(ctx, request)
+ 	if args.Get(0) == nil {
+diff --git a/internal/pkg/client/client.go b/internal/pkg/client/client.go
+index bf06d2f..06c9197 100644
+--- a/internal/pkg/client/client.go
++++ b/internal/pkg/client/client.go
+@@ -8,7 +8,6 @@ import (
+ 
+ 	"code.forgejo.org/forgejo/actions-proto/ping/v1/pingv1connect"
+ 	"code.forgejo.org/forgejo/actions-proto/runner/v1/runnerv1connect"
+-	gouuid "github.com/google/uuid"
+ )
+ 
+ // A Client manages communication with the runner.
+@@ -22,5 +21,4 @@ type Client interface {
+ 	Address() string
+ 	Insecure() bool
+ 	FetchInterval() time.Duration
+-	SetRequestKey(gouuid.UUID) func()
+ }
+diff --git a/internal/pkg/client/http.go b/internal/pkg/client/http.go
+index 8d53abf..47b5442 100644
+--- a/internal/pkg/client/http.go
++++ b/internal/pkg/client/http.go
+@@ -16,7 +16,6 @@ import (
+ 	"code.forgejo.org/forgejo/actions-proto/ping/v1/pingv1connect"
+ 	"code.forgejo.org/forgejo/actions-proto/runner/v1/runnerv1connect"
+ 	"connectrpc.com/connect"
+-	gouuid "github.com/google/uuid"
+ 	log "github.com/sirupsen/logrus"
+ )
+ 
+@@ -71,9 +70,6 @@ func New(endpoint string, insecure bool, uuid, token, version string, fetchInter
+ 			if token != "" {
+ 				req.Header().Set(TokenHeader, token)
+ 			}
+-			if client.requestKey != nil {
+-				req.Header().Set(RequestKeyHeader, client.requestKey.String())
+-			}
+ 			req.Header().Set(UserAgentHeader, fmt.Sprintf("forgejo-runner/%s", version))
+ 			return next(ctx, req)
+ 		}
+@@ -105,13 +101,6 @@ func (c *HTTPClient) FetchInterval() time.Duration {
+ 	return c.fetchInterval
+ }
+ 
+-func (c *HTTPClient) SetRequestKey(uuid gouuid.UUID) func() {
+-	c.requestKey = &uuid
+-	return func() {
+-		c.requestKey = nil
+-	}
+-}
+-
+ var _ Client = (*HTTPClient)(nil)
+ 
+ // An HTTPClient manages communication with the runner API.
+@@ -121,5 +110,4 @@ type HTTPClient struct {
+ 	endpoint      string
+ 	insecure      bool
+ 	fetchInterval time.Duration
+-	requestKey    *gouuid.UUID
+ }
