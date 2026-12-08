@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM data.forgejo.org/oci/golang:1.26-alpine3.24 AS build
+FROM --platform=$BUILDPLATFORM data.forgejo.org/oci/golang:1.27-alpine3.24 AS build
 
 ARG TARGETOS
 ARG TARGETARCH
