@@ -168,6 +168,16 @@ loki.process "pod_logs_parser" {
       }
     }
   }
+
+  // Tempo 3.1.1 reports an empty scheduler queue as an error on idle polls.
+  // Remove this severity override once the deployed release includes grafana/tempo#8015.
+  stage.match {
+    selector = ${BT}{namespace="${namespace}",container="tempo",level="error"} |= "msg=\\"error calling scheduler\\"" |= "err=\\"rpc error: code = NotFound desc = no jobs found\\""${BT}
+
+    stage.static_labels {
+      values = { level = "debug" }
+    }
+  }
 }
 
 local.file_match "fail2ban" {
