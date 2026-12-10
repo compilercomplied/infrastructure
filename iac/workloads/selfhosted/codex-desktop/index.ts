@@ -184,6 +184,40 @@ export function configureCodexDesktop(operator: ReturnType<typeof configureTails
     },
   }, { dependsOn: [security.defaultDeny] });
 
+  const macOrcaTailnetFqdn = config.get("macOrcaTailnetFqdn");
+  if (macOrcaTailnetFqdn) {
+    const macServiceName = "mac-orca";
+    new k8s.networking.v1.NetworkPolicy(`${name}-allow-mac-orca-egress-proxy`, {
+      metadata: { name: `${name}-allow-mac-orca-egress-proxy`, namespace: operator.namespace },
+      spec: {
+        podSelector: { matchLabels: {
+          "tailscale.com/parent-resource": macServiceName,
+          "tailscale.com/parent-resource-ns": name,
+          "tailscale.com/parent-resource-type": "svc",
+        } },
+        policyTypes: ["Ingress"],
+        ingress: [{
+          from: [{
+            namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": name } },
+            podSelector: { matchLabels: { app: name } },
+          }],
+          ports: [{ port: 6768, protocol: "TCP" }],
+        }],
+      },
+    }, { dependsOn: [operator.defaultDeny] });
+    new k8s.core.v1.Service(macServiceName, {
+      metadata: {
+        name: macServiceName, namespace: namespace.metadata.name,
+        annotations: { "tailscale.com/tailnet-fqdn": macOrcaTailnetFqdn },
+      },
+      spec: {
+        type: "ExternalName",
+        externalName: "placeholder",
+        ports: [{ name: "orca", port: 6768, protocol: "TCP" }],
+      },
+    }, { dependsOn: [operator.chart], ignoreChanges: ["spec.externalName"] });
+  }
+
   // Preserve the LAN source address so the default-deny exception cannot admit internet clients.
   const lan = new k8s.core.v1.Service(`${name}-lan`, {
     metadata: { name: `${name}-lan`, namespace: namespace.metadata.name },

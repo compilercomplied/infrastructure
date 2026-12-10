@@ -159,6 +159,7 @@ config:
   codexDesktop:desktopPassword:
     secure: v1:q9xsXHx8RzmqSOoU:2F84wLq7XmTJsol+bWFRh/kcfLaIQtcZqv5+Jnbj/2F19rRxTPGgKn39YgvcqHNpmFfzTRAVYq1GRnY=
   codexDesktop:enabled: "true"
+  codexDesktop:macOrcaTailnetFqdn: "macbook-air.tail82eba9.ts.net"
   keycloakIdentity:googleSubjects:
     secure: v1:JvPe1s9OIIJCv0Uj:bFJ81aRezl8oT/WchXdI5AV9/4PmFwi/tuts3fxIOJr/cx4ii8ooOcZOSm+Bi0SHkqXqzjBH7VUnV0rhGSLNU7v/LLbUStO8mQOtomNnmnBW4j4YTF0=
   keycloakIdentity:googleClientId: 854252703954-s1rh82v1lj5etofkd8irps2gct5to49i.apps.googleusercontent.com
