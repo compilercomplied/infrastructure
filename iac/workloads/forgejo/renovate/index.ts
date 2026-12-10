@@ -2,7 +2,7 @@ import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
 import { renovateRuntimeConfig } from "./config";
 
-const renovateImage = "ghcr.io/renovatebot/renovate:45.24.2";
+const renovateImage = "ghcr.io/renovatebot/renovate:45.25.3";
 const githubComTokenKey = "RENOVATE_GITHUB_COM_TOKEN";
 
 export function configureRenovate(
