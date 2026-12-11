@@ -5,9 +5,10 @@ import { oidcApps } from "../oidc-apps";
 import { oidcClientSecret } from "../../../library/oidc-app";
 import { getAuthorizedUsers } from "../../../workloads/selfhosted/users";
 import { homeAssistantGroups } from "../../../workloads/selfhosted/home-assistant/identity";
-import { configureKeycloak } from "./index";
+import { configureKeycloak, keycloakLoginTheme } from "./index";
 
 export const keycloakRealmName = "homelab";
+const realmDisplayName = "GDario Labs";
 
 export function configureKeycloakIdentities(foundation: ReturnType<typeof configureKeycloak>, agentIdentities: ReturnType<typeof createAgentIdentities>) {
   const config = new pulumi.Config("selfhosted");
@@ -29,13 +30,14 @@ export function configureKeycloakIdentities(foundation: ReturnType<typeof config
   }, { dependsOn: [foundation.bootstrap] });
   const opts = { provider };
   const realm = new keycloak.Realm("homelab-identity-realm", {
-    realm: keycloakRealmName, displayName: "GDario Labs", enabled: true,
+    realm: keycloakRealmName, displayName: realmDisplayName, enabled: true,
+    displayNameHtml: realmDisplayName, loginTheme: keycloakLoginTheme,
     registrationAllowed: false, registrationEmailAsUsername: false,
     editUsernameAllowed: false, loginWithEmailAllowed: true,
     duplicateEmailsAllowed: false, resetPasswordAllowed: false,
     sslRequired: "external", accessTokenLifespan: "1h",
     revokeRefreshToken: true, refreshTokenMaxReuse: 0,
-  }, { ...opts, protect: true });
+  }, { ...opts, protect: true, dependsOn: [foundation.app.deployment] });
   const profile = new keycloak.RealmUserProfile("homelab-identity-profile", {
     realmId: realm.id, unmanagedAttributePolicy: "DISABLED",
     attributes: [

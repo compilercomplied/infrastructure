@@ -12,6 +12,7 @@ import { keycloakBaseUrl } from "../../../library/oidc-app";
 import { Labels } from "../../../workloads/selfhosted/labels";
 
 export const keycloakImage = "quay.io/keycloak/keycloak:26.8.2";
+export const keycloakLoginTheme = "gdario-labs";
 const bootstrapImage = "python:3.15-alpine";
 const host = new URL(keycloakBaseUrl).hostname;
 const databaseHost = "shared-postgres.shared-resources.svc.cluster.local";
@@ -34,6 +35,25 @@ export function configureKeycloak(namespace: pulumi.Input<string>, dependencies:
     automountServiceAccountToken: false,
     scriptPaths: [path.join(__dirname, "scripts", "postgres_bootstrap.sql")], dependencies,
   });
+  const themePath = path.join(__dirname, "theme");
+  const stylesheet = fs.readFileSync(path.join(themePath, "brand.css"), "utf8");
+  const fontName = "ibm-plex-sans-latin-v23.woff2";
+  const font = fs.readFileSync(path.join(themePath, fontName)).toString("base64");
+  const license = fs.readFileSync(path.join(themePath, "OFL.txt"), "utf8");
+  // Keycloak's resource URL version tracks the server release, so give CSS edits their own URL.
+  const cssHash = crypto.createHash("sha256").update(stylesheet).digest("hex").slice(0, 16);
+  const themeFiles = {
+    "theme.properties": `parent=keycloak.v2\nstyles=css/styles.css css/brand-${cssHash}.css\n`,
+    "brand.css": stylesheet,
+    "OFL.txt": license,
+  };
+  const themeHash = crypto.createHash("sha256")
+    .update(JSON.stringify([themeFiles, fontName, font])).digest("hex");
+  const theme = new k8s.core.v1.ConfigMap("keycloak-login-theme", {
+    metadata: { name: "keycloak-login-theme", namespace },
+    data: themeFiles,
+    binaryData: { [fontName]: font },
+  }, { dependsOn: dependencies });
   const app = new SelfhostedApp("keycloak", {
     namespace, image: keycloakImage,
     args: ["start"],
@@ -56,6 +76,22 @@ export function configureKeycloak(namespace: pulumi.Input<string>, dependencies:
       allowIngressFrom: [{ podSelector: { app: "keycloak-bootstrap" } }],
     }],
     labels: { [Labels.Network.AllowPostgres]: "true" },
+    podAnnotations: { "homelab.gdario.dev/login-theme-checksum": themeHash },
+    additionalVolumes: [{
+      name: "login-theme",
+      configMap: {
+        name: theme.metadata.name,
+        items: [
+          { key: "theme.properties", path: "login/theme.properties" },
+          { key: "brand.css", path: `login/resources/css/brand-${cssHash}.css` },
+          { key: fontName, path: `login/resources/fonts/${fontName}` },
+          { key: "OFL.txt", path: "login/resources/fonts/OFL.txt" },
+        ],
+      },
+    }],
+    additionalVolumeMounts: [{
+      name: "login-theme", mountPath: `/opt/keycloak/themes/${keycloakLoginTheme}`, readOnly: true,
+    }],
     podSecurityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000 },
     readinessProbe: { httpGet: { path: "/health/ready", port: 9000 }, periodSeconds: 10, failureThreshold: 6 },
     livenessProbe: { httpGet: { path: "/health/live", port: 9000 }, initialDelaySeconds: 180, periodSeconds: 15, failureThreshold: 6 },
