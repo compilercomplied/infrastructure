@@ -95,7 +95,7 @@ export function configureHermesAgent(
       }],
       additionalContainers: [{
         name: "dind",
-        image: "docker:29.10.1-dind",
+        image: "docker:29.10.2-dind",
         securityContext: { privileged: true },
         env: [{ name: "DOCKER_TLS_CERTDIR", value: "" }],
         volumeMounts: [{ name: "docker-graph-storage", mountPath: "/var/lib/docker" }],

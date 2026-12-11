@@ -48,7 +48,7 @@ export function configureCodexDesktop(operator: ReturnType<typeof configureTails
     metadata: { name: `${name}-scripts`, namespace: namespace.metadata.name },
     data: files,
   });
-  const dockerImage = "docker:29.10.1-dind";
+  const dockerImage = "docker:29.10.2-dind";
   const dockerSocket = "unix:///run/codex-docker/docker.sock";
   const desktopGid = 1000;
   const dockerClientMount = { name: "docker-client", mountPath: "/opt/docker-client" };
