@@ -6,7 +6,7 @@ import { SelfhostedApp } from "../../../library/selfhosted-component";
 import { homeAssistantGroups, homeAssistantIdentity } from "./identity";
 
 const name = "home-assistant";
-const image = "homeassistant/home-assistant:latest";
+const image = "homeassistant/home-assistant:2026.12.2";
 const port = 8123;
 const oidcRelease = "https://github.com/christiaangoossens/hass-oidc-auth/releases/download/v1.3.0/hass-oidc-auth.zip";
 const oidcChecksum = "ff987029cf5888bb922ba3374e758aa44824d28944a5b4e5a1515965e7dddccb";
