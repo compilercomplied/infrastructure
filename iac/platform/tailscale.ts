@@ -27,7 +27,7 @@ export function configureTailscale() {
     namespace: namespace.metadata.name,
     chart: "tailscale-operator",
     // renovate: datasource=helm depName=tailscale-operator registryUrl=https://pkgs.tailscale.com/helmcharts
-    version: "1.106.4",
+    version: "1.106.5",
     fetchOpts: { repo: "https://pkgs.tailscale.com/helmcharts" },
     values: {
       operatorConfig: { defaultTags: [config.get("operatorTag") ?? "tag:k8s-operator"] },
