@@ -20,7 +20,7 @@ export const monitoringCharts = {
   "kube-prometheus-stack": {
     chart: "kube-prometheus-stack",
     // renovate: datasource=helm depName=kube-prometheus-stack registryUrl=https://prometheus-community.github.io/helm-charts
-    version: "94.5.0",
+    version: "94.7.1",
     fetchOpts: { repo: "https://prometheus-community.github.io/helm-charts" },
   },
 };
