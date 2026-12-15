@@ -66,7 +66,7 @@ fi
 while IFS='|' read -r owner hostname || [ -n "$owner" ]; do
   [ -n "$owner" ] || continue
   owner_comment="${directDnsOwnerCommentPrefix}$owner"
-  record_json="$(curl --silent --show-error --get \\
+  record_json="$(curl --silent --show-error --max-time 15 --get \\
     --data-urlencode "type=A" \\
     --data-urlencode "name=$hostname" \\
     --data-urlencode "per_page=100" \\
@@ -78,7 +78,7 @@ while IFS='|' read -r owner hostname || [ -n "$owner" ]; do
   record_id="$(printf '%s' "$record_json" | jq -r '.result | if length == 1 then .[0].id else empty end')"
   if [ -z "$record_id" ]; then
     payload="$(jq -nc --arg hostname "$hostname" --arg ipv4 "$ipv4" --arg owner_comment "$owner_comment" '{type:"A",name:$hostname,content:$ipv4,ttl:1,proxied:false,comment:$owner_comment}')"
-    response="$(curl --silent --show-error -X POST \\
+    response="$(curl --silent --show-error --max-time 15 -X POST \\
       -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
       -H "Content-Type: application/json" \\
       --data "$payload" \\
@@ -101,7 +101,7 @@ while IFS='|' read -r owner hostname || [ -n "$owner" ]; do
   fi
 
   payload="$(jq -nc --arg hostname "$hostname" --arg ipv4 "$ipv4" --arg owner_comment "$owner_comment" '{type:"A",name:$hostname,content:$ipv4,ttl:1,proxied:false,comment:$owner_comment}')"
-  response="$(curl --silent --show-error -X PUT \\
+  response="$(curl --silent --show-error --max-time 15 -X PUT \\
     -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
     -H "Content-Type: application/json" \\
     --data "$payload" \\
@@ -162,12 +162,15 @@ export class DirectDnsReconciler extends pulumi.ComponentResource {
       metadata: { name, namespace: args.namespace },
       spec: {
         schedule: `*/${Math.max(1, Math.floor((args.intervalSeconds ?? 300) / 60))} * * * *`,
-        concurrencyPolicy: "Forbid",
+        // A fresh address lookup supersedes a stuck run, including jobs started without a deadline.
+        concurrencyPolicy: "Replace",
         failedJobsHistoryLimit: 3,
         successfulJobsHistoryLimit: 1,
         jobTemplate: {
           spec: {
             backoffLimit: 2,
+            // Package installation can stall before the HTTP timeouts take effect.
+            activeDeadlineSeconds: 180,
             template: {
               metadata: { labels: { app: name } },
               spec: {
