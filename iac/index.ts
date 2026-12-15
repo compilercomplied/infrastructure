@@ -74,4 +74,4 @@ if (directDnsRecords.length > 0) {
   });
 }
 
-configureAgentSidekicks(selfhosted, kvmDevicePlugin, agentIdentities, certManager.letsEncryptProd);
+configureAgentSidekicks(selfhosted, kvmDevicePlugin, agentIdentities.openclaw, certManager.letsEncryptProd);

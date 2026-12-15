@@ -1,6 +1,5 @@
 import * as k8s from "@pulumi/kubernetes";
 
-/** Advertise one shared KVM allocation each for Hermes, the Forgejo runner and Codex desktop. */
 export function configureKvmDevicePlugin() {
   const labels = { "app.kubernetes.io/name": "kvm-device-plugin" };
   return new k8s.apps.v1.DaemonSet("kvm-device-plugin", {

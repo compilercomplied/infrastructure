@@ -138,8 +138,6 @@ config:
       publicPostPaths:
         - /auth/token
         - /api/google_assistant
-    hermes-api.gdario.dev: private
-    hermes.gdario.dev: private
     linkwarden.gdario.dev: private
     notes.gdario.dev: private
     notifications.gdario.dev: private

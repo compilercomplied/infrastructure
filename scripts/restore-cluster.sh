@@ -45,7 +45,7 @@ echo "=== Phase 0: Scaling down apps to quiesce DB connections and release PVC l
 # We scale down all deployments that mount PVCs. Scaling them down is necessary to release 
 # the locks on ReadWriteOnce (RWO) volumes, allowing the restore pods to mount them. It also 
 # prevents active applications from writing back in-memory configs and overwriting the restored files.
-kubectl scale deployment linkwarden tandoor-recipes grimmory syncthing filesystem-mcp hermes-agent forgejo -n selfhosted --replicas=0
+kubectl scale deployment linkwarden tandoor-recipes grimmory syncthing filesystem-mcp forgejo -n selfhosted --replicas=0
 echo "Waiting 15s for connections to close and PVCs to release..."
 sleep 15
 
@@ -191,13 +191,12 @@ restore_pvc_volume "linkwarden" "linkwarden-pvc" "/data/data"
 restore_pvc_volume "grimmory" "grimmory-books-pvc" "/books"
 restore_pvc_volume "grimmory" "grimmory-data-pvc" "/app/data"
 restore_pvc_volume "syncthing" "syncthing-data-pvc" "/var/syncthing"
-restore_pvc_volume "hermes-agent" "hermes-agent-pvc" "/opt/data"
 restore_pvc_volume "forgejo" "forgejo-pvc" "/data"
 
 # ==========================================
 # 3. SCALE APPS BACK UP
 # ==========================================
 echo "=== Phase 3: Scaling apps back up ==="
-kubectl scale deployment linkwarden tandoor-recipes grimmory syncthing filesystem-mcp hermes-agent forgejo -n selfhosted --replicas=1
+kubectl scale deployment linkwarden tandoor-recipes grimmory syncthing filesystem-mcp forgejo -n selfhosted --replicas=1
 
 echo "=== Restoration Completed Successfully ==="
