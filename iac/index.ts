@@ -12,6 +12,7 @@ import { configureAgentSidekicks } from "./workloads/agents";
 import { DirectDnsReconciler } from "./library/direct-dns-reconciler";
 import { GamePlatform } from "./library/game-platform";
 import { configureMinecraft } from "./workloads/games/minecraft";
+import { configureValheim } from "./workloads/games/valheim";
 import { configureKvmDevicePlugin } from "./platform/core/kvm-device-plugin";
 import { configureCodexDesktop } from "./workloads/selfhosted/codex-desktop";
 import { configureKeycloakIdentities } from "./platform/core/keycloak/identities";
@@ -52,6 +53,7 @@ configureForgejo({
 
 const gamePlatform = new GamePlatform("games");
 configureMinecraft(gamePlatform);
+configureValheim(gamePlatform);
 
 const directDnsConfig = new pulumi.Config("selfhosted");
 const directDnsRecords = [

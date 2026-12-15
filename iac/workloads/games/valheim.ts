@@ -1,3 +1,4 @@
+import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
 import { GamePlatform } from "../../library/game-platform";
 
@@ -8,10 +9,13 @@ const config = new pulumi.Config("selfhosted");
 const valheimServerPassword = config.requireSecret("valheimServerPassword");
 
 export function configureValheim(platform: GamePlatform) {
+  const clusterDns = k8s.core.v1.Service.get("valheim-cluster-dns", "kube-system/kube-dns");
   const valheim = platform.addServer("valheim", {
     service: "valheim",
-    // SteamCMD runs inside this image and updates the dedicated server at runtime.
-    image: "ghcr.io/lloesche/valheim-server:latest",
+    // Upstream publishes commit tags. SteamCMD updates the game independently at runtime.
+    image: "ghcr.io/lloesche/valheim-server:sha-0ab6cdcc16dd",
+    // SteamCMD needs working DNS on first boot even when K3s advertises an unreachable IPv6 resolver.
+    clusterDnsNameservers: [clusterDns.spec.clusterIP],
     endpoints: [
       {
         name: "game",
