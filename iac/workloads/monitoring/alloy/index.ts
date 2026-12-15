@@ -107,6 +107,22 @@ loki.source.kubernetes "pod_logs" {
 loki.process "pod_logs_parser" {
   forward_to = [loki.write.local.receiver]
 
+  // Tempo logs both sides of an idle BackendScheduler.Next poll as failures (grafana/tempo#8015).
+  // Normalize before parsing so raw searches, logfmt queries and Loki labels agree.
+  stage.match {
+    selector = ${BT}{namespace="${namespace}",container="tempo"} |= "err=\\"rpc error: code = NotFound desc = no jobs found\\"" |~ "caller=backendworker[.]go:[0-9]+ msg=\\"error calling scheduler\\"|method=/tempopb[.]BackendScheduler/Next "${BT}
+
+    stage.replace {
+      expression = ${BT}^level=(error|warn) ${BT}
+      replace    = "debug"
+    }
+
+    stage.replace {
+      expression = ${BT}(msg=(?:"error calling scheduler"|gRPC) err="rpc error: code = NotFound desc = no jobs found")${BT}
+      replace    = ${BT}msg="no jobs found" code=NotFound${BT}
+    }
+  }
+
   // Parse and normalize the single-character levels used by Gitea/Forgejo (e.g. [I] -> info, [W] -> warning)
   stage.match {
     selector = "{app=~\\\"forgejo.*\\\"}"
@@ -166,16 +182,6 @@ loki.process "pod_logs_parser" {
       values = {
         level = "level",
       }
-    }
-  }
-
-  // Tempo 3.1.1 reports an empty scheduler queue as an error on idle polls.
-  // Remove this severity override once the deployed release includes grafana/tempo#8015.
-  stage.match {
-    selector = ${BT}{namespace="${namespace}",container="tempo",level="error"} |= "msg=\\"error calling scheduler\\"" |= "err=\\"rpc error: code = NotFound desc = no jobs found\\""${BT}
-
-    stage.static_labels {
-      values = { level = "debug" }
     }
   }
 }
