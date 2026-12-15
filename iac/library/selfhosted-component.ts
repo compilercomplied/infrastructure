@@ -96,6 +96,7 @@ type SelfhostedAppCommonArgs = {
   additionalContainers?: k8s.types.input.core.v1.Container[];
   additionalVolumes?: k8s.types.input.core.v1.Volume[];
   additionalVolumeMounts?: k8s.types.input.core.v1.VolumeMount[];
+  deploymentAnnotations?: Record<string, pulumi.Input<string>>;
   // Applications that read mounted configuration only once at process start need a
   // rollout when that configuration changes. A checksum passed here lands on the Pod
   // template so an update replaces the Pods instead of silently leaving the old
@@ -246,7 +247,7 @@ export class SelfhostedApp extends pulumi.ComponentResource {
     secretChecksum?: pulumi.Output<string>,
   ): k8s.apps.v1.Deployment {
     return new k8s.apps.v1.Deployment(name, {
-      metadata: { name, namespace: args.namespace },
+      metadata: { name, namespace: args.namespace, annotations: args.deploymentAnnotations },
       spec: {
         replicas: 1,
         strategy: args.strategy as k8s.types.input.apps.v1.DeploymentStrategy,

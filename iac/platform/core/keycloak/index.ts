@@ -65,6 +65,13 @@ export function configureKeycloak(namespace: pulumi.Input<string>, dependencies:
     args: ["start"],
     // A single node needs neither distributed cache discovery nor overlapping schema migrations.
     strategy: { type: "Recreate" },
+    // During Recreate the old replica can still look available when realm lookups need the new pod.
+    deploymentAnnotations: {
+      "pulumi.com/waitFor": JSON.stringify([
+        "jsonpath={.status.updatedReplicas}=1",
+        "jsonpath={.status.availableReplicas}=1",
+      ]),
+    },
     automountServiceAccountToken: false,
     settings: {
       config: {
