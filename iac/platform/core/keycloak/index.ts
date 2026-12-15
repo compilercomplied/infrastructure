@@ -37,23 +37,29 @@ export function configureKeycloak(namespace: pulumi.Input<string>, dependencies:
   });
   const themePath = path.join(__dirname, "theme");
   const stylesheet = fs.readFileSync(path.join(themePath, "brand.css"), "utf8");
+  const providerScript = fs.readFileSync(path.join(themePath, "providers-first.js"), "utf8");
   const fontName = "ibm-plex-sans-latin-v23.woff2";
   const font = fs.readFileSync(path.join(themePath, fontName)).toString("base64");
   const license = fs.readFileSync(path.join(themePath, "OFL.txt"), "utf8");
-  // Keycloak's resource URL version tracks the server release, so give CSS edits their own URL.
-  const cssHash = crypto.createHash("sha256").update(stylesheet).digest("hex").slice(0, 16);
+  // Keycloak's resource URL version tracks the server release, so version our theme assets separately.
+  const assetHash = crypto.createHash("sha256").update(stylesheet).update(providerScript).digest("hex").slice(0, 16);
+  const cssPath = `css/brand-${assetHash}.css`;
+  const scriptPath = `js/providers-first-${assetHash}.js`;
   const themeFiles = {
-    "theme.properties": `parent=keycloak.v2\nstyles=css/styles.css css/brand-${cssHash}.css\n`,
+    "theme.properties": `parent=keycloak.v2\nstyles=css/styles.css ${cssPath}\nscripts=${scriptPath}\n`,
     "brand.css": stylesheet,
+    "providers-first.js": providerScript,
     "OFL.txt": license,
   };
   const themeHash = crypto.createHash("sha256")
     .update(JSON.stringify([themeFiles, fontName, font])).digest("hex");
+  // The checksum rolls the pod. Replacing the fixed-name ConfigMap would also replace the Deployment.
+  const themeProvider = new k8s.Provider("keycloak-login-theme", { enableConfigMapMutable: true });
   const theme = new k8s.core.v1.ConfigMap("keycloak-login-theme", {
     metadata: { name: "keycloak-login-theme", namespace },
     data: themeFiles,
     binaryData: { [fontName]: font },
-  }, { dependsOn: dependencies });
+  }, { dependsOn: dependencies, provider: themeProvider });
   const app = new SelfhostedApp("keycloak", {
     namespace, image: keycloakImage,
     args: ["start"],
@@ -83,7 +89,8 @@ export function configureKeycloak(namespace: pulumi.Input<string>, dependencies:
         name: theme.metadata.name,
         items: [
           { key: "theme.properties", path: "login/theme.properties" },
-          { key: "brand.css", path: `login/resources/css/brand-${cssHash}.css` },
+          { key: "brand.css", path: `login/resources/${cssPath}` },
+          { key: "providers-first.js", path: `login/resources/${scriptPath}` },
           { key: fontName, path: `login/resources/fonts/${fontName}` },
           { key: "OFL.txt", path: "login/resources/fonts/OFL.txt" },
         ],

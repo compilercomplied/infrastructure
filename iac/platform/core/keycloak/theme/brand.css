@@ -213,6 +213,10 @@
     outline: none;
 }
 
+#kc-social-providers .pf-v5-c-login__main-body {
+    padding-block-end: 0 !important;
+}
+
 .kc-login-divider {
     margin-block: var(--gap-group);
     color: var(--secondary);
