@@ -11,7 +11,7 @@ import { appAccess } from "../../../library/app-access";
 import { keycloakBaseUrl } from "../../../library/oidc-app";
 import { Labels } from "../../../workloads/selfhosted/labels";
 
-export const keycloakImage = "quay.io/keycloak/keycloak:26.8.2";
+export const keycloakImage = "quay.io/keycloak/keycloak:26.8.3";
 export const keycloakLoginTheme = "gdario-labs";
 const bootstrapImage = "python:3.15-alpine";
 const host = new URL(keycloakBaseUrl).hostname;
