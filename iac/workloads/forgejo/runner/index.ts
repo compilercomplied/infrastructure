@@ -134,6 +134,11 @@ container:
                   name: "data",
                   mountPath: "/data",
                 },
+                // During a rolling update the draining runner still holds the cache database lock.
+                {
+                  name: "actions-cache",
+                  mountPath: "/data/.cache/actcache",
+                },
                 {
                   name: "config",
                   mountPath: "/config",
@@ -181,6 +186,10 @@ container:
               persistentVolumeClaim: {
                 claimName: pvc.metadata.name,
               },
+            },
+            {
+              name: "actions-cache",
+              emptyDir: { sizeLimit: "2Gi" },
             },
             {
               name: "config",
