@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const hitl = "https://hitl-auth-server.gdario.dev/v1";
-const executor = "https://phone-executor.gdario.dev/v1/phone";
+const bridge = "https://phone-bridge.gdario.dev/v1/phone";
 const result = details => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 
 function client() {
@@ -50,10 +50,10 @@ async function conduct(api, send, signal, target, reason, key, deadline) {
   const conversation = [];
   let connected = false;
   try {
-    await send(executor + "/calls/" + request.id, signal, {});
+    await send(bridge + "/calls/" + request.id, signal, {});
     for (;;) {
       await sleep(600, undefined, { signal });
-      const state = await send(executor + "/", signal);
+      const state = await send(bridge + "/", signal);
       if (state.requestId !== request.id) break;
       if (state.status === "live" || state.status === "farewell") connected = true;
       if (!state.turn || state.status !== "live") continue;
@@ -72,14 +72,14 @@ async function conduct(api, send, signal, target, reason, key, deadline) {
       const spoken = text.replace(/\[END\]$/, "").trim().slice(0, 800);
       if (!spoken) throw new Error("Empty phone reply");
       // A newer transcription may have superseded the one used during inference.
-      const latest = await send(executor + "/", signal);
+      const latest = await send(bridge + "/", signal);
       if (latest.turn?.id !== state.turn.id || latest.requestId !== request.id) continue;
-      await send(executor + "/reply", signal, { requestId: request.id, turnId: state.turn.id, text: spoken, finish });
+      await send(bridge + "/reply", signal, { requestId: request.id, turnId: state.turn.id, text: spoken, finish });
       conversation.push({ caller, assistant: spoken });
     }
     return { requestId: request.id, status: "ended", connected, turns: conversation.length };
   } finally {
-    // Drop authority on cancellation as well as normal completion. The executor also enforces expiration.
+    // Drop authority on cancellation as well as normal completion. The bridge also enforces expiration.
     await send(url, undefined, { status: "revoked" }, undefined, "PATCH").catch(() => {});
   }
 }
@@ -104,7 +104,8 @@ export default {
       },
       async execute(toolId, { number, reason, message }, signal) {
         try {
-          const state = await send(executor + "/", signal);
+          const state = await send(bridge + "/", signal);
+          if (state.status === "disabled") return result({ status: "disabled" });
           if (state.status !== "idle" || state.incoming) return result({ status: "busy" });
           const key = createHash("sha256").update(toolId).digest("hex");
           return result(await conduct(api, send, signal, { number, message }, reason, key, Infinity));
@@ -120,33 +121,25 @@ export default {
       start() {
         stop = new AbortController();
         const signal = stop.signal;
-        // Only this workload can verify its production subject and private route without exporting credentials.
-        const probe = client();
-        void (async () => {
-          while (!signal.aborted) {
-            try {
-              const state = await probe("https://phone-bridge.gdario.dev/v1/phone/", signal);
-              if (state?.status === "disabled") api.logger.info("Phone Bridge authenticated in standby.");
-              else api.logger.warn("Phone Bridge did not report standby.");
-              return;
-            } catch {
-              if (!signal.aborted) api.logger.warn("Phone Bridge status check failed.");
-            }
-            await sleep(60000, undefined, { signal }).catch(() => {});
-          }
-        })();
         void (async () => {
           let enabled = false;
+          let standby;
           let last;
           while (!signal.aborted) {
             let delay = 1200;
             try {
-              if (!enabled) {
+              const { status, incoming } = await send(bridge + "/", signal);
+              if (!status) throw new Error("Missing Phone Bridge status");
+              if (standby !== (status === "disabled")) {
+                standby = status === "disabled";
+                api.logger.info(standby ? "Phone Bridge authenticated in standby." : "Phone Bridge authenticated.");
+              }
+              if (standby) enabled = false;
+              else if (!enabled) {
                 const profiles = await send(hitl + "/capabilities", signal);
                 enabled = profiles.some(p => p.scope === "phone:answer");
               }
               if (enabled) {
-                const { incoming } = await send(executor + "/", signal);
                 if (incoming && last !== incoming.id && Date.parse(incoming.until) > Date.now()) {
                   last = incoming.id;
                   await conduct(api, send, signal, { number: incoming.number, incomingId: incoming.id },
@@ -155,7 +148,7 @@ export default {
                 }
               } else delay = 60000;
             } catch {
-              if (enabled && !signal.aborted) api.logger.warn("Phone unavailable. Retrying approval discovery.");
+              if ((enabled || standby === undefined) && !signal.aborted) api.logger.warn("Phone unavailable. Retrying discovery.");
               enabled = false;
               delay = 30000;
             }
