@@ -5,6 +5,7 @@ import * as k8s from "@pulumi/kubernetes";
 import { cachedHelmChart } from "../../../library/cached-helm-chart";
 import * as pulumi from "@pulumi/pulumi";
 import { alloyLabel } from "../tempo";
+import { maxLogIngestionAge } from "../loki";
 
 /**
  * Grafana Alloy Log Agent (Scraper/Collector)
@@ -106,6 +107,12 @@ loki.source.kubernetes "pod_logs" {
 // This resolves the "detected_level: unknown" issue in Grafana by mapping different log formats to standard Loki level labels.
 loki.process "pod_logs_parser" {
   forward_to = [loki.write.local.receiver]
+
+  // Rediscovering completed pods can replay entries Loki will reject with HTTP 400.
+  stage.drop {
+    older_than          = "${maxLogIngestionAge}"
+    drop_counter_reason = "outside_loki_ingestion_window"
+  }
 
   // Tempo logs both sides of an idle BackendScheduler.Next poll as failures (grafana/tempo#8015).
   // Normalize before parsing so raw searches, logfmt queries and Loki labels agree.

@@ -15,7 +15,7 @@ export function configureForgejoRunner(
   const name = "forgejo-runner";
   // Keep the request-key race fix until it is available in an upstream release.
   const runnerImage = "git.gdario.dev/home/forgejo-runner:13.3.0-homelab.1";
-  const dindImage = "docker:dind";
+  const dindImage = "docker:29.10.2-dind";
 
   // 1. ConfigMaps for Bootstrap script and configuration file
   const bootstrapConfigMap = new k8s.core.v1.ConfigMap(`${name}-bootstrap-scripts`, {

@@ -3,6 +3,8 @@ import * as k8s from "@pulumi/kubernetes";
 import { cachedHelmChart } from "../../../library/cached-helm-chart";
 import * as pulumi from "@pulumi/pulumi";
 
+export const maxLogIngestionAge = "168h";
+
 /**
  * Loki Log Database (Storage Layer)
  * This installs Loki 3.x in SingleBinary mode for efficient storage of logs.
@@ -46,6 +48,7 @@ export function configureLoki(
         },
         // Retention: 30 days
         limits_config: {
+          reject_old_samples_max_age: maxLogIngestionAge,
           retention_period: "720h",
         },
         compactor: {

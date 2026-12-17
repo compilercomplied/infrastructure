@@ -43,6 +43,8 @@ export function configureGrafana(
       ],
 
       "grafana.ini": {
+        // The daily anonymous report queries unavailable Advisor and Amazon Prometheus APIs.
+        analytics: { reporting_enabled: false },
         server: {
           root_url: grafanaIdentity.url,
         },
