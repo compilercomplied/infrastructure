@@ -16,6 +16,7 @@ export function configureRepositories(host: pulumi.Input<string>, users: Managed
     createRepo({ name: "agent-dev-environment" }),
     createRepo({ name: "hitl-auth-server" }),
     createRepo({ name: "kubernetes-executor" }),
+    createRepo({ name: "phone-bridge" }),
     createRepo({ name: "dotnet-foundation" }),
     createRepo({ name: "signal-router", isPublic: true }),
   ];
