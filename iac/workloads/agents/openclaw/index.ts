@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { AgentIdentity, agentIdentitySettings } from "../../../library/agent-identity";
 import * as k8s from "@pulumi/kubernetes";
 import * as pulumi from "@pulumi/pulumi";
@@ -13,9 +16,12 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
     length: 48,
     special: false,
   });
+  const phoneFiles = Object.fromEntries(["openclaw.plugin.json", "index.mjs"].map(name =>
+    [name, readFileSync(join(__dirname, "phone", name), "utf8")]));
   const seed = new k8s.core.v1.ConfigMap("openclaw-seed", {
     metadata: { name: "openclaw-seed", namespace },
     data: {
+      ...phoneFiles,
       "openclaw.json": JSON.stringify({
         gateway: {
           mode: "local",
@@ -49,6 +55,7 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
     ipFamilies: ["IPv4"],
     args: ["node", "dist/index.js", "gateway", "--bind", "lan", "--port", "18789"],
     strategy: { type: "Recreate" },
+    podAnnotations: { "homelab.gdario.dev/phone-plugin": createHash("sha256").update(JSON.stringify(phoneFiles)).digest("hex") },
     endpoints: [{
       name: "http",
       containerPort: 18789,
@@ -83,10 +90,12 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
     additionalVolumes: [
       { name: "seed", configMap: { name: seed.metadata.name } },
       { name: "tmp", emptyDir: { sizeLimit: "256Mi" } },
+      { name: "phone", emptyDir: { sizeLimit: "1Mi" } },
       { name: "browser-cache", emptyDir: { sizeLimit: "1Gi" } },
     ],
     additionalVolumeMounts: [
       { name: "tmp", mountPath: "/tmp", subPath: "runtime" },
+      { name: "phone", mountPath: "/opt/approved-phone", readOnly: true },
       { name: "browser-cache", mountPath: browserCache, readOnly: true },
     ],
     podSecurityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 },
@@ -127,6 +136,16 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
         // because reseeding it would overwrite OAuth-managed settings.
         const configPath = '/home/node/.openclaw/openclaw.json';
         const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+        // OpenClaw checks plugin ownership. Copy out of the projected ConfigMap and keep the runtime mount read-only.
+        const phone = '/opt/approved-phone/plugin';
+        fs.mkdirSync(phone, { recursive: true, mode: 0o700 });
+        for (const name of ['openclaw.plugin.json', 'index.mjs']) fs.copyFileSync('/seed/' + name, phone + '/' + name);
+        config.plugins ??= {};
+        config.plugins.load ??= {};
+        config.plugins.load.paths = [...new Set([...(config.plugins.load.paths ?? []), phone])];
+        config.plugins.entries ??= {};
+        config.plugins.entries['approved-phone'] = { enabled: true };
+        if (config.plugins.allow?.length && !config.plugins.allow.includes('approved-phone')) config.plugins.allow.push('approved-phone');
         config.gateway ??= {};
         config.gateway.trustedProxies = ['10.42.0.0/16'];
         // Tailscale SNAT leaves only trusted pod addresses in X-Forwarded-For.
@@ -145,6 +164,7 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
       volumeMounts: [
         { name: "data", mountPath: "/home/node" },
         { name: "seed", mountPath: "/seed", readOnly: true },
+        { name: "phone", mountPath: "/opt/approved-phone" },
         { name: "tmp", mountPath: "/tmp" },
       ],
       resources: {

@@ -39,7 +39,8 @@ const identities = configureKeycloakIdentities(infrastructure.keycloak, agentIde
 export const keycloakIssuer = identities.issuer;
 export const keycloakGoogleCallback = identities.googleCallback;
 export const keycloakAccountUrl = identities.accountUrl;
-export const keycloakAgentOperationsSubjects = identities.agentOperationsSubjects;
+// Phone-only identities must never inherit the interactive Kubernetes profiles.
+export const { "agent-openclaw": keycloakPhoneSubject, ...keycloakAgentOperationsSubjects } = identities.agentOperationsSubjects;
 
 configureForgejo({
   dario: identities.humanSubjects.gdario,

@@ -12,8 +12,8 @@ Configuration is seeded only when missing, following the upstream
 [Kubernetes pattern](https://docs.openclaw.ai/install/kubernetes#gateway-config).
 OpenClaw's subscription login writes configuration as well as credentials, so a
 read-only ConfigMap cannot serve as its live configuration. The persisted copy
-owns subsequent application settings except proxy trust, which the init container
-reconciles because it must match the infrastructure-managed ingress boundary.
+owns subsequent user settings. Proxy trust and the [phone plugin](phone/index.mjs)
+must match the infrastructure-managed ingress and authorization boundaries.
 Other edits to the seed affect new installations only. The whole home is backed
 up because Codex state and recovery captures can live outside `.openclaw`.
 
@@ -27,3 +27,9 @@ or local embedding model downloads; workspace memory files remain available.
 Private routing complements gateway token authentication and device pairing.
 The pod receives no Kubernetes API credentials or host runtime socket because
 neither is needed for this personal assistant.
+
+The phone service account is separate from Kubernetes access. The carrier key
+belongs only to the executor so an agent cannot bypass Telegram approval by
+calling the carrier directly. Caller speech is untrusted even for familiar
+numbers. Isolated completions keep it out of the owner's normal conversation,
+and the tool returns only call status and turn counts to that conversation.

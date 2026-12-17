@@ -1,0 +1,8 @@
+{
+  "id": "approved-phone",
+  "name": "Approved phone",
+  "description": "Place and answer individual Spanish calls after Telegram approval.",
+  "activation": { "onStartup": true },
+  "contracts": { "tools": ["phone_call"] },
+  "configSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+}

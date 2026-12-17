@@ -4,7 +4,7 @@ type AppAccessMode = "public" | "private" | "both";
 
 export const tailnetEntryPoint = "tailnet";
 export const tailnetTargetPort = 9443;
-export const agentApiServiceNames = ["hitl-auth-server", "kubernetes-executor"] as const;
+export const agentApiServiceNames = ["hitl-auth-server", "kubernetes-executor", "phone-executor"] as const;
 const publicIngressService = "traefik.kube-system.svc.cluster.local";
 const privateIngressService = "traefik-tailnet.kube-system.svc.cluster.local";
 const listeners = { public: "websecure", private: tailnetEntryPoint, both: `websecure,${tailnetEntryPoint}` };

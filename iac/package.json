@@ -3,7 +3,7 @@
     "main": "index.ts",
     "scripts": {
         "validate:oidc": "node scripts/validate-oidc.cjs",
-        "check": "tsc --noEmit && npm run validate:oidc"
+        "check": "node --check workloads/agents/openclaw/phone/index.mjs && tsc --noEmit && npm run validate:oidc"
     },
     "devDependencies": {
         "@types/node": "^18",

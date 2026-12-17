@@ -26,7 +26,7 @@ export function createAgentIdentities() {
     },
   });
   return {
-    hermes: withOperations("hermes"), codex: withOperations("codex"), openclaw: create("openclaw"),
+    hermes: withOperations("hermes"), codex: withOperations("codex"), openclaw: withOperations("openclaw"),
     codingBot: create("coding-bot", "coding-bot"),
     reviewingBot: create("reviewing-bot", "reviewing-bot"),
     renovate: create("renovate", "renovate"),
