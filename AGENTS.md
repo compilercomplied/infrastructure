@@ -4,6 +4,7 @@ For PR reviews, read [docs/agentic-review.md](docs/agentic-review.md).
 
 ## Workflow and architecture
 
+- Use [add-selfhosted-app](.agents/skills/add-selfhosted-app/SKILL.md) whenever adding a self-hosted application.
 - Prefer mise commands.
 - Never run `pulumi up`; only preview. PR CI is the source of truth unless pairing with a human.
 - Zero ClickOps: manage infrastructure through code. Temporary manual restarts or patches require explicit permission.

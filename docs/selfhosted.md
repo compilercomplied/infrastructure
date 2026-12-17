@@ -4,6 +4,13 @@ Configuration lives in the [workloads](../iac/workloads/selfhosted/).
 
 ## Recovery and credentials
 
+The first [HealthLog](../iac/workloads/selfhosted/healthlog/index.ts) account
+owns the instance. Its owner must enter the setup token before signing in with
+a verified Keycloak identity. Closing registration in HealthLog also prevents
+new Keycloak users from getting accounts. Preserve the original encryption key
+in Pulumi state alongside database backups. A replacement key cannot decrypt
+existing records.
+
 Memos retains administrator password access for SSO outages. Regular users need
 an explicitly provisioned identity: registration is disabled to prevent duplicate
 accounts with separate notes and API tokens. Preserve both the provider UID and

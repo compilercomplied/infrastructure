@@ -14,7 +14,7 @@ export interface PostgresBootstrapArgs {
   namespace: pulumi.Input<string>;
   databasePassword: pulumi.Input<string>;
   adminPassword: pulumi.Input<string>;
-  scriptPaths: string[];
+  scriptPaths?: string[];
   dependencies?: pulumi.Resource[];
   databaseName?: string;
   username?: string;
@@ -39,9 +39,10 @@ export function createPostgresBootstrap(args: PostgresBootstrapArgs): k8s.batch.
     checksumAnnotation: "db-init-hash",
     ...args.resourceNames,
   };
-  const scripts = Object.fromEntries(args.scriptPaths.map(scriptPath => [path.basename(scriptPath), fs.readFileSync(scriptPath, "utf8")]));
+  const scriptPaths = args.scriptPaths ?? [path.join(__dirname, "scripts", "postgres_bootstrap.sql")];
+  const scripts = Object.fromEntries(scriptPaths.map(scriptPath => [path.basename(scriptPath), fs.readFileSync(scriptPath, "utf8")]));
 
-  if (Object.keys(scripts).length !== args.scriptPaths.length) {
+  if (Object.keys(scripts).length !== scriptPaths.length) {
     throw new Error(`PostgreSQL bootstrap scripts for ${args.name} must have unique basenames`);
   }
   if (!("postgres_bootstrap.sql" in scripts)) {

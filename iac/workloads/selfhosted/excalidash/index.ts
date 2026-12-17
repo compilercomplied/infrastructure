@@ -1,4 +1,3 @@
-import * as path from "path";
 import * as pulumi from "@pulumi/pulumi";
 import { createPostgresBootstrap } from "../../../library/postgres-bootstrap";
 import { SelfhostedApp } from "../../../library/selfhosted-component";
@@ -17,7 +16,6 @@ export function configureExcaliDash(namespace: pulumi.Input<string>, dependencie
     namespace,
     databasePassword: excalidashSettings.databasePassword,
     adminPassword: new pulumi.Config("selfhosted").requireSecret("postgresPassword"),
-    scriptPaths: [path.join(__dirname, "scripts", "postgres_bootstrap.sql")],
     dependencies,
     resourceNames: {
       configMap: `${name}-db-init-script`,

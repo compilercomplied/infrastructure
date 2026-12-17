@@ -1,4 +1,3 @@
-import * as path from "path";
 import * as pulumi from "@pulumi/pulumi";
 import * as random from "@pulumi/random";
 import { SelfhostedApp } from "../../../library/selfhosted-component";
@@ -19,7 +18,6 @@ export function configureAnchor(namespace: pulumi.Input<string>, dependencies: p
   const dbInit = createPostgresBootstrap({
     name, namespace, databasePassword,
     adminPassword: new pulumi.Config("selfhosted").requireSecret("postgresPassword"),
-    scriptPaths: [path.join(__dirname, "../excalidash/scripts/postgres_bootstrap.sql")],
     automountServiceAccountToken: false,
     dependencies,
   });

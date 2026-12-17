@@ -133,6 +133,7 @@ config:
     draw.gdario.dev: private
     git.gdario.dev: private
     grimmory.gdario.dev: private
+    healthlog.gdario.dev: private
     home-assistant.gdario.dev:
       mode: private
       publicPostPaths:
