@@ -29,7 +29,14 @@ The pod receives no Kubernetes API credentials or host runtime socket because
 neither is needed for this personal assistant.
 
 The phone service account is separate from Kubernetes access. The carrier key
-belongs only to the executor so an agent cannot bypass Telegram approval by
-calling the carrier directly. Caller speech is untrusted even for familiar
-numbers. Isolated completions keep it out of the owner's normal conversation,
-and the tool returns only call status and turn counts to that conversation.
+belongs only to [Phone Bridge](https://git.gdario.dev/home/phone-bridge) so an
+agent cannot bypass Telegram approval by calling the carrier directly.
+Caller speech is untrusted even for familiar numbers. Isolated completions
+keep it out of the owner's normal conversation, and the tool returns only
+call status and turn counts to that conversation.
+
+A healthy bridge can still reject the agent's identity. Check the
+[OpenClaw service account](https://git.gdario.dev/home/phone-bridge/src/branch/master/tests/PhoneBridge.IntegrationTests/OpenClawTests.cs)
+and [approval gates](https://git.gdario.dev/home/phone-bridge/src/branch/master/tests/PhoneBridge.IntegrationTests/PhoneIngressTests.cs)
+against the target release before switching clients. Only the live standby
+check can confirm the cluster's DNS, certificate and production subject together.

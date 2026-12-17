@@ -120,6 +120,21 @@ export default {
       start() {
         stop = new AbortController();
         const signal = stop.signal;
+        // Only this workload can verify its production subject and private route without exporting credentials.
+        const probe = client();
+        void (async () => {
+          while (!signal.aborted) {
+            try {
+              const state = await probe("https://phone-bridge.gdario.dev/v1/phone/", signal);
+              if (state?.status === "disabled") api.logger.info("Phone Bridge authenticated in standby.");
+              else api.logger.warn("Phone Bridge did not report standby.");
+              return;
+            } catch {
+              if (!signal.aborted) api.logger.warn("Phone Bridge status check failed.");
+            }
+            await sleep(60000, undefined, { signal }).catch(() => {});
+          }
+        })();
         void (async () => {
           let enabled = false;
           let last;

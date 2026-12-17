@@ -18,6 +18,8 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
   });
   const phoneFiles = Object.fromEntries(["openclaw.plugin.json", "index.mjs"].map(name =>
     [name, readFileSync(join(__dirname, "phone", name), "utf8")]));
+  // The pod checksum rolls out the plugin without replacing its Deployment or seed volume.
+  const seedProvider = new k8s.Provider("openclaw-seed-config", { enableConfigMapMutable: true });
   const seed = new k8s.core.v1.ConfigMap("openclaw-seed", {
     metadata: { name: "openclaw-seed", namespace },
     data: {
@@ -45,7 +47,7 @@ export function configureOpenClaw(namespace: pulumi.Input<string>, identity: Age
         update: { checkOnStart: false, auto: { enabled: false } },
       }, null, 2),
     },
-  });
+  }, { provider: seedProvider });
 
   const app = new SelfhostedApp("openclaw", {
     namespace,
