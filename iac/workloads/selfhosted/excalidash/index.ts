@@ -5,7 +5,7 @@ import { Labels } from "../labels";
 import { excalidashSettings } from "./settings";
 import { excalidashIdentity } from "./identity";
 
-const backendImage = "zimengxiong/excalidash-backend:0.7.0";
+const backendImage = "zimengxiong/excalidash-backend:0.7.1";
 const frontendImage = "zimengxiong/excalidash-frontend:0.7.1";
 
 
