@@ -4,6 +4,7 @@ import { keycloakIssuer, oidcClientSecret } from "../../../library/oidc-app";
 import { createPostgresBootstrap } from "../../../library/postgres-bootstrap";
 import { SelfhostedApp } from "../../../library/selfhosted-component";
 import { Labels } from "../labels";
+import { ntfyBaseUrl } from "../ntfy/settings";
 import { healthlogIdentity } from "./identity";
 
 export function configureHealthLog(namespace: pulumi.Input<string>, dependencies: pulumi.Resource[]) {
@@ -33,6 +34,8 @@ export function configureHealthLog(namespace: pulumi.Input<string>, dependencies
         NEXT_PUBLIC_APP_URL: healthlogIdentity.url,
         SESSION_COOKIE_SECURE: "true",
         IP_GEO_LOOKUP_DISABLED: "1",
+        // Cluster DNS resolves the HTTPS ingress to a private address.
+        NOTIFICATION_PRIVATE_ORIGINS: ntfyBaseUrl,
         OIDC_ISSUER_URL: keycloakIssuer,
         OIDC_CLIENT_ID: healthlogIdentity.clientId,
         OIDC_SCOPES: healthlogIdentity.scopes.join(" "),
