@@ -9,6 +9,7 @@ import { configureGrimmory } from "./grimmory";
 import { configureAnchor } from "./anchor";
 import { configureWindshift } from "./windshift";
 import { configureExcaliDash } from "./excalidash";
+import { configureDawarich } from "./dawarich";
 import { configureDoop } from "./doop";
 import { configurePulp } from "./pulp";
 import { configureNamespaceSecurity } from "./security";
@@ -18,7 +19,7 @@ import { configureNtfy } from "./ntfy";
 import { configureHealthLog } from "./healthlog";
 import { configureHomeAssistant } from "./home-assistant";
 
-export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.core.v1.Service) {
+export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.core.v1.Service, ownerSubject: pulumi.Input<string>) {
   const namespace = new k8s.core.v1.Namespace("selfhosted", {
     metadata: { name: "selfhosted" }
   });
@@ -39,6 +40,7 @@ export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.
   const anchor = configureAnchor(namespaceName, [postgres]);
   const windshift = configureWindshift(namespaceName);
   const excalidash = configureExcaliDash(namespaceName, [postgres]);
+  const dawarich = configureDawarich(namespaceName, ownerSubject, [postgres]);
   const doop = configureDoop(namespaceName, [postgres]);
   const pulp = configurePulp(namespaceName, [postgres]);
   // Keep retired Memos attachments available for recovery without a running application.
@@ -60,7 +62,7 @@ export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.
 
   const security = configureNamespaceSecurity({
     namespace: namespaceName,
-    dependencies: [postgres, tandoor.deployment, linkwarden.deployment, grimmory.deployment, outline.outline.deployment, ntfy.deployment, healthlog.deployment, homeAssistant.deployment, anchor.deployment, windshift.deployment, excalidash.deployment, doop.deployment, pulp.deployment],
+    dependencies: [postgres, tandoor.deployment, linkwarden.deployment, grimmory.deployment, outline.outline.deployment, ntfy.deployment, healthlog.deployment, homeAssistant.deployment, anchor.deployment, windshift.deployment, excalidash.deployment, dawarich.deployment, doop.deployment, pulp.deployment],
     namePrefix: "selfhosted-",
     aliases: {
       defaultDeny: [{ name: "default-deny-ingress" }],
@@ -88,6 +90,7 @@ export function configureSelfhosted(postgres: k8s.core.v1.Service, mariadb: k8s.
     anchor,
     windshift,
     excalidash,
+    dawarich,
     doop,
     pulp,
     corednsCustom,

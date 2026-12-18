@@ -83,7 +83,8 @@ export function configureSharedPostgres(
           terminationGracePeriodSeconds: 120,
           containers: [{
             name: "shared-postgres",
-            image: "postgres:16-alpine",
+            // Dawarich needs PostGIS binaries. Keep the existing PostgreSQL major and Alpine data layout.
+            image: "postgis/postgis:16-3.7-alpine",
             resources: { requests: { cpu: "100m", memory: "512Mi" }, limits: { memory: "1536Mi" } },
             ports: [{ containerPort: 5432, name: "postgres" }],
             env: [

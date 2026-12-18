@@ -30,12 +30,12 @@ configureMaintenance();
 
 const sharedResources = configureSharedResources();
 
-const selfhosted = configureSelfhosted(sharedResources.postgres, sharedResources.mariadb);
 const infrastructure = configureInfrastructure([sharedResources.postgres]);
 export const keycloakUrl = infrastructure.keycloak.url;
 export const keycloakAutomationClientId = infrastructure.keycloak.automationClientId;
 export const keycloakAutomationClientSecret = pulumi.secret(infrastructure.keycloak.automationSecret);
 const identities = configureKeycloakIdentities(infrastructure.keycloak, agentIdentities);
+const selfhosted = configureSelfhosted(sharedResources.postgres, sharedResources.mariadb, identities.humanSubjects.gdario);
 export const keycloakIssuer = identities.issuer;
 export const keycloakGoogleCallback = identities.googleCallback;
 export const keycloakAccountUrl = identities.accountUrl;

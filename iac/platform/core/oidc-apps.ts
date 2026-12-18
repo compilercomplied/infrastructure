@@ -9,6 +9,7 @@ import { forgejoIdentity } from "../../workloads/forgejo/app/identity";
 import { windshiftIdentity } from "../../workloads/selfhosted/windshift/identity";
 import { outlineIdentity } from "../../workloads/selfhosted/outline/identity";
 import { excalidashIdentity } from "../../workloads/selfhosted/excalidash/identity";
+import { dawarichIdentity } from "../../workloads/selfhosted/dawarich/identity";
 import { doopIdentity } from "../../workloads/selfhosted/doop/identity";
 import { healthlogIdentity } from "../../workloads/selfhosted/healthlog/identity";
 import { homeAssistantIdentity } from "../../workloads/selfhosted/home-assistant/identity";
@@ -26,6 +27,7 @@ export const oidcApps: readonly OidcAppRegistration[] = [
   windshiftIdentity,
   outlineIdentity,
   excalidashIdentity,
+  dawarichIdentity,
   doopIdentity,
   pulpIdentity,
   healthlogIdentity,
