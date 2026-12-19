@@ -20,7 +20,7 @@ export function configureHealthLog(namespace: pulumi.Input<string>, dependencies
 
   const app = new SelfhostedApp(name, {
     namespace,
-    image: "ghcr.io/mbombeck/healthlog:v1.50.1",
+    image: "ghcr.io/mbombeck/healthlog:v1.50.2",
     // The entrypoint runs migrations before starting the combined web and worker process.
     strategy: { type: "Recreate" },
     terminationGracePeriodSeconds: 120,
