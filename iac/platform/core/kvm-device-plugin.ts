@@ -13,7 +13,7 @@ export function configureKvmDevicePlugin() {
           nodeSelector: { "ci.gdario.dev/android-kvm": "true" },
           containers: [{
             name: "generic-device-plugin",
-            image: "docker.io/squat/generic-device-plugin:0.2.0",
+            image: "docker.io/squat/generic-device-plugin:0.3.0",
             args: ["--device", '{"name":"kvm","groups":[{"count":3,"paths":[{"path":"/dev/kvm"}]}]}'],
             securityContext: { allowPrivilegeEscalation: false },
             resources: { requests: { cpu: "10m", memory: "16Mi" }, limits: { cpu: "100m", memory: "64Mi" } },
